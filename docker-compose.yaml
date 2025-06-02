@@ -1,0 +1,151 @@
+version: '3.9'
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    hostname: rabbitmq
+    domainname: mq.local.com
+    platform: linux/amd64
+    environment:
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_USERNAME:-guest}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD:-guest}
+    env_file:
+      - ./.env
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "15672:15672" # Painel de gerenciamento web
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      goscheduler:
+        aliases:
+          - rabbitmq.local.com
+    restart: always
+
+  mongodb:
+    image: mongo:4.4
+    container_name: mongodb
+    hostname: mongodb
+    domainname: db.local.com
+    platform: linux/amd64
+    restart: always
+    ports:
+      - "${MAIN_MONGO_PORT:-27017}:27017"
+    env_file:
+      - ./.env
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${MAIN_MONGO_USER:-root}
+      - MONGO_INITDB_ROOT_PASSWORD=${MAIN_MONGO_PASS:-password}
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      goscheduler:
+        aliases:
+          - mongodb.local.com
+
+  redis:
+    image: redis:7
+    container_name: redis
+    hostname: redis
+    domainname: cache.local.com
+    platform: linux/amd64
+    restart: always
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    env_file:
+      - ./.env
+    command: >
+      redis-server 
+      --appendonly yes 
+      ${REDIS_PASSWORD:+--requirepass ${REDIS_PASSWORD}}
+    volumes:
+      - redis_data:/data
+    networks:
+      goscheduler:
+        aliases:
+          - redis.local.com
+
+  api:
+    build:
+      context: .
+      dockerfile: ./api/Dockerfile
+    platform: linux/amd64
+    container_name: goscheduler.api
+    hostname: goapi
+    domainname: api.local.com
+    environment:
+      - "TZ=Etc/UTC"
+      - "API_ENV=prod"
+    env_file:
+      - ./.env
+    depends_on:
+      - mongodb
+      - rabbitmq
+      - redis
+    networks:
+      goscheduler:
+        aliases:
+          - api.local.com
+    ports:
+      - "8080:8080"
+    restart: always
+
+  apidoc:
+    build:
+      context: .
+      dockerfile: ./apidoc/Dockerfile
+    platform: linux/amd64
+    container_name: goscheduler.apidoc
+    hostname: goapidoc
+    domainname: api.local.com
+    environment:
+      - "TZ=Etc/UTC"
+      - "API_ENV=prod"
+    env_file:
+      - ./.env
+    depends_on:
+      - mongodb
+      - rabbitmq
+      - redis
+    networks:
+      goscheduler:
+        aliases:
+          - apidoc.local.com
+    ports:
+      - "8082:8082"
+    restart: always  
+
+  worker:
+    build:
+      context: .
+      dockerfile: ./worker/Dockerfile
+    platform: linux/amd64
+    container_name: goscheduler.worker
+    hostname: goworker
+    domainname: worker.local.com
+    environment:
+      - "TZ=Etc/UTC"
+      - "API_ENV=prod"
+    env_file:
+      - ./.env
+    depends_on:
+      - mongodb
+      - rabbitmq
+      - redis
+    networks:
+      goscheduler:
+        aliases:
+          - worker.local.com
+    ports:
+      - "8081:8081"
+    restart: always
+    
+volumes:
+  rabbitmq_data:
+  mongodb_data:
+  redis_data:
+
+networks:
+  goscheduler:
+    driver: bridge

@@ -1,0 +1,197 @@
+openapi: 3.0.3
+info:
+  title: Scheduler
+  version: 1.0.0
+  contact: {}
+servers:
+  - url: http://localhost:8080
+paths:
+  /v1/api/scheduler/process:
+    post:
+      tags:
+        - API / Scheduler
+      summary: Create process
+      description: Create process
+      operationId: createProcess
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                key1:
+                  type: string
+                  example: val1
+                key2:
+                  type: string
+                  example: key2
+            examples:
+              Create process:
+                value:
+                  key1: val1
+                  key2: key2
+      responses:
+        '200':
+          description: ''
+  /v1/api/scheduler/process/{id}:
+    get:
+      tags:
+        - API / Scheduler
+      summary: Read process (get one)
+      description: Read process (get one)
+      operationId: readProcessGetOne
+      responses:
+        '200':
+          description: ''
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          example: ''
+  /v1/api/scheduler/process/{id}/status:
+    get:
+      tags:
+        - API / Scheduler
+      summary: Status process
+      description: Status process
+      operationId: statusProcess
+      responses:
+        '200':
+          description: ''
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          example: ''
+  /v1/api/spec:
+    post:
+      tags:
+        - API / Spec
+      summary: Create spec
+      description: Create spec
+      operationId: createSpec
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  example: 5wDBqSQRb6Ujm1JezXMvwjBHaqJO1RBs
+                token:
+                  type: string
+                  example: 8710aeb6-0ded-48e9-80d6-8e55ffd4d6bc
+                username:
+                  type: string
+                  example: spec001
+            examples:
+              Create spec:
+                value:
+                  password: 5wDBqSQRb6Ujm1JezXMvwjBHaqJO1RBs
+                  token: 8710aeb6-0ded-48e9-80d6-8e55ffd4d6bc
+                  username: spec001
+      responses:
+        '200':
+          description: ''
+  /v1/api/spec/{id}:
+    get:
+      tags:
+        - API / Spec
+      summary: Read spec (get one)
+      description: Read spec (get one)
+      operationId: readSpecGetOne
+      responses:
+        '200':
+          description: ''
+    put:
+      tags:
+        - API / Spec
+      summary: Update spec
+      description: Update spec
+      operationId: updateSpec
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  example: 5wDBqSQRb6Ujm1JezXMvwjBHaqJO1RBs
+                token:
+                  type: string
+                  example: 8710aeb6-0ded-48e9-80d6-8e55ffd4d6bc
+                username:
+                  type: string
+                  example: spec002
+            examples:
+              Update spec:
+                value:
+                  password: 5wDBqSQRb6Ujm1JezXMvwjBHaqJO1RBs
+                  token: 8710aeb6-0ded-48e9-80d6-8e55ffd4d6bc
+                  username: spec002
+      responses:
+        '200':
+          description: ''
+    delete:
+      tags:
+        - API / Spec
+      summary: Delete spec
+      description: Delete spec
+      operationId: deleteSpec
+      responses:
+        '200':
+          description: ''
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          example: ''
+  /v1/api/spec/{offset}/{limit}:
+    get:
+      tags:
+        - API / Spec
+      summary: List specs (get all)
+      description: List specs (get all)
+      operationId: listSpecsGetAll
+      responses:
+        '200':
+          description: ''
+    parameters:
+      - name: offset
+        in: path
+        required: true
+        schema:
+          type: string
+          example: '0'
+      - name: limit
+        in: path
+        required: true
+        schema:
+          type: string
+          example: '100'
+  /v1/api/scheduler/ping:
+    get:
+      summary: Ping
+      description: Ping
+      operationId: ping
+      responses:
+        '200':
+          description: ''
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+security:
+  - basicAuth: []
+tags:
+  - name: API / Scheduler
+  - name: API / Spec
