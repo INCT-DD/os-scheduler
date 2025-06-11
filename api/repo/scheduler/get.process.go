@@ -4,15 +4,15 @@ import (
 	"context"
 	"errors"
 
-	mscheduler "github.com/jeffotoni/INCT-DD/os-scheduler/api/models/scheduler"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/fmts"
-	z "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/glogs"
-	mongoconn "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/mongo/conn"
+	mscheduler "github.com/jeffotoni/goscheduler/api/models/scheduler"
+	"github.com/jeffotoni/goscheduler/sdk/fmts"
+	z "github.com/jeffotoni/goscheduler/sdk/glogs"
+	mongoconn "github.com/jeffotoni/goscheduler/sdk/mongo/conn"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
-func GetProcess(ctx context.Context, zl z.Log, mongoMain *mongo.Database, in mscheduler.SchedulerProcessGetOneIn) (data map[string]interface{}, err error) {
+func GetProcess(ctx context.Context, zl z.Log, mongoMain *mongo.Database, in mscheduler.SchedulerProcessGetOneIn) (data *mscheduler.SchedulerProcessGetOneOut, err error) {
 	if err := mongoconn.CheckConn(mongoMain); err != nil {
 		return nil, err
 	}
@@ -26,12 +26,12 @@ func GetProcess(ctx context.Context, zl z.Log, mongoMain *mongo.Database, in msc
 		return nil, errors.New(fmts.ConcatStr("unable to find scheduler process with trace ID: ", in.TraceID))
 	}
 
-	var sp mscheduler.SchedulerProcessDB
+	var sp mscheduler.SchedulerProcessGetOneOut
 	if err := res.Decode(&sp); err != nil {
 		if err != mongo.ErrNoDocuments {
 			return nil, errors.New(fmts.ConcatStr("there was an error decoding scheduler process - ", err.Error()))
 		}
 		return nil, errors.New(fmts.ConcatStr("unable to decode scheduler process with trace ID: ", in.TraceID))
 	}
-	return sp.Data, nil
+	return &sp, nil
 }

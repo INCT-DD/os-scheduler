@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	connects "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/connects"
+	connects "github.com/jeffotoni/goscheduler/sdk/connects"
 	"github.com/zeebo/assert"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"

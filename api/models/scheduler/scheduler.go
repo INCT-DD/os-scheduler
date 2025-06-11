@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/fmts"
+	"github.com/jeffotoni/goscheduler/sdk/fmts"
 )
 
 var (
@@ -24,28 +24,32 @@ var (
 
 	// The request has been tested and there was one or more errors.
 	SCHEDULER_PROCESS_STATUS_ERROR = "ERROR"
+
+	SCHEDULER_PROCESS_STATUS_STEP_API          = "Received in the API"
+	SCHEDULER_PROCESS_STATUS_STEP_WORKER       = "Received in the worker"
+	SCHEDULER_PROCESS_STATUS_STEP_EXEC_COMMAND = "Executed command successfully"
 )
 
 var schedulerProcessStatusMap map[string]SchedulerProcessStatus = map[string]SchedulerProcessStatus{
 	SCHEDULER_PROCESS_STATUS_WAITING: {
-		Status:      SCHEDULER_PROCESS_STATUS_WAITING,
-		Description: "The request has been created. It is waiting to be processed.",
+		Status:  SCHEDULER_PROCESS_STATUS_WAITING,
+		Message: "The request has been created. It is waiting to be processed.",
+		Step:    []string{SCHEDULER_PROCESS_STATUS_STEP_API},
 	},
 	SCHEDULER_PROCESS_STATUS_IN_PROGRESS: {
-		Status:      SCHEDULER_PROCESS_STATUS_IN_PROGRESS,
-		Description: "The request is being processed.",
-	},
-	SCHEDULER_PROCESS_STATUS_READY: {
-		Status:      SCHEDULER_PROCESS_STATUS_READY,
-		Description: "The request has been processed and is now ready to be tested.",
+		Status:  SCHEDULER_PROCESS_STATUS_IN_PROGRESS,
+		Message: "The request is being processed.",
+		Step:    []string{SCHEDULER_PROCESS_STATUS_STEP_API, SCHEDULER_PROCESS_STATUS_STEP_WORKER},
 	},
 	SCHEDULER_PROCESS_STATUS_SUCCESS: {
-		Status:      SCHEDULER_PROCESS_STATUS_SUCCESS,
-		Description: "The request has been tested and the process has been completed successfully.",
+		Status:  SCHEDULER_PROCESS_STATUS_SUCCESS,
+		Message: "The request has been executed and the process has been completed successfully.",
+		Step:    []string{SCHEDULER_PROCESS_STATUS_STEP_API, SCHEDULER_PROCESS_STATUS_STEP_WORKER, SCHEDULER_PROCESS_STATUS_STEP_EXEC_COMMAND},
 	},
 	SCHEDULER_PROCESS_STATUS_ERROR: {
-		Status:      SCHEDULER_PROCESS_STATUS_ERROR,
-		Description: "The request has been tested and there was one or more errors.",
+		Status:  SCHEDULER_PROCESS_STATUS_ERROR,
+		Message: "There was one or more errors trying to execute scheduler process.",
+		Step:    []string{SCHEDULER_PROCESS_STATUS_STEP_API, SCHEDULER_PROCESS_STATUS_STEP_WORKER},
 	},
 }
 
@@ -58,18 +62,46 @@ func GetProcessStatus(status string) (v SchedulerProcessStatus, err error) {
 	return
 }
 
+type SchedulerProcessReq struct {
+	Service     *string                 `json:"service"`
+	Method      *string                 `json:"method"`
+	Endpoint    *string                 `json:"endpoint"`
+	QueryParams *map[string]interface{} `json:"query_params"`
+	UrlParams   *map[string]interface{} `json:"url_params"`
+	ReqBody     *interface{}            `json:"req_body"`
+}
+
 type SchedulerProcess struct {
-	TraceID   string             `json:"trace_id"`
-	Timestamp time.Time          `json:"timestamp"`
-	Data      SchedulerProcessDB `json:"data"`
+	TraceID   string    `json:"trace_id"`
+	Type      string    `json:"type"`
+	Timestamp time.Time `json:"timestamp"`
 }
 
 type SchedulerProcessDB struct {
-	UUID      string                 `json:"uuid" bson:"_id"`
-	TraceID   string                 `json:"trace_id" bson:"trace_id"`
-	Timestamp time.Time              `json:"timestamp" bson:"timestamp"`
-	Status    string                 `json:"status" bson:"status"`
-	Data      map[string]interface{} `json:"data" bson:"data"`
+	UUID        string                 `json:"uuid" bson:"_id"`
+	TraceID     string                 `json:"trace_id" bson:"trace_id"`
+	Timestamp   time.Time              `json:"timestamp" bson:"timestamp"`
+	Status      SchedulerProcessStatus `json:"status" bson:"status"`
+	Service     string                 `json:"service" bson:"service"`
+	Method      string                 `json:"method" bson:"method"`
+	Endpoint    string                 `json:"endpoint" bson:"endpoint"`
+	QueryParams map[string]interface{} `json:"query_params" bson:"query_params"`
+	UrlParams   map[string]interface{} `json:"url_params" bson:"url_params"`
+	ReqBody     interface{}            `json:"req_body" bson:"req_body"`
+	Response    string                 `json:"response" bson:"response"`
+}
+
+// Public fields of struct SchedulerProcessDB (removes UUID, response)
+type SchedulerProcessGetOneOut struct {
+	TraceID     string                 `json:"trace_id" bson:"trace_id"`
+	Timestamp   time.Time              `json:"timestamp" bson:"timestamp"`
+	Status      SchedulerProcessStatus `json:"status" bson:"status"`
+	Service     string                 `json:"service" bson:"service"`
+	Method      string                 `json:"method" bson:"method"`
+	Endpoint    string                 `json:"endpoint" bson:"endpoint"`
+	QueryParams map[string]interface{} `json:"query_params" bson:"query_params"`
+	UrlParams   map[string]interface{} `json:"url_params" bson:"url_params"`
+	ReqBody     interface{}            `json:"req_body" bson:"req_body"`
 }
 
 type SchedulerProcessGetOneIn struct {
@@ -77,6 +109,8 @@ type SchedulerProcessGetOneIn struct {
 }
 
 type SchedulerProcessStatus struct {
-	Status      string `json:"status"`
-	Description string `json:"description"`
+	Status  string   `json:"status" bson:"status"`
+	Message string   `json:"message" bson:"message"`
+	Error   string   `json:"error,omitempty" bson:"error,omitempty"`
+	Step    []string `json:"step" bson:"step"`
 }

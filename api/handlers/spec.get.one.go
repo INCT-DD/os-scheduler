@@ -1,12 +1,15 @@
 package handlers
 
 import (
-	mspec "github.com/jeffotoni/INCT-DD/os-scheduler/api/models/spec"
-	rspec "github.com/jeffotoni/INCT-DD/os-scheduler/api/repo/spec"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/config"
-	mErrors "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/errors"
-	z "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/glogs"
-	mw "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/middleware"
+	"strconv"
+
+	mspec "github.com/jeffotoni/goscheduler/api/models/spec"
+	rspec "github.com/jeffotoni/goscheduler/api/repo/spec"
+	"github.com/jeffotoni/goscheduler/sdk/config"
+	mErrors "github.com/jeffotoni/goscheduler/sdk/errors"
+	"github.com/jeffotoni/goscheduler/sdk/fmts"
+	z "github.com/jeffotoni/goscheduler/sdk/glogs"
+	mw "github.com/jeffotoni/goscheduler/sdk/middleware"
 	"github.com/jeffotoni/quick"
 )
 
@@ -34,6 +37,18 @@ func (s *HConn) SpecGetOne(c *quick.Ctx) error {
 		})
 	}
 
+	specParam := c.QueryParam("spec")
+	shouldReturnSpec := false
+	if len(specParam) > 0 {
+		shouldReturnSpec, err = strconv.ParseBool(specParam)
+		if err != nil {
+			errMsg = "query param 'spec' is not valid"
+
+			z.Error(zl, z.LogData{Msg: fmts.ConcatStr(errMsg, " - ", err.Error()), Code: quick.StatusBadRequest})
+			return c.Status(quick.StatusBadRequest).JSON(mErrors.Errors{Error: errMsg})
+		}
+	}
+
 	objTraceID := c.Param("id")
 	if len(objTraceID) == 0 {
 		errMsg = "param 'id' is required"
@@ -46,7 +61,8 @@ func (s *HConn) SpecGetOne(c *quick.Ctx) error {
 	}
 
 	out, err := rspec.ReadSpec(ctx, mDB, s.Redis, mspec.GetOneSpecIn{
-		TraceID: objTraceID,
+		TraceID:          objTraceID,
+		ShouldReturnSpec: shouldReturnSpec,
 	})
 	if err != nil {
 		z.Error(zl, z.LogData{Msg: err.Error(), Code: quick.StatusBadRequest})

@@ -1,12 +1,12 @@
 package handlers
 
 import (
-	mspec "github.com/jeffotoni/INCT-DD/os-scheduler/api/models/spec"
-	rspec "github.com/jeffotoni/INCT-DD/os-scheduler/api/repo/spec"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/config"
-	mErrors "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/errors"
-	z "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/glogs"
-	mw "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/middleware"
+	mspec "github.com/jeffotoni/goscheduler/api/models/spec"
+	rspec "github.com/jeffotoni/goscheduler/api/repo/spec"
+	"github.com/jeffotoni/goscheduler/sdk/config"
+	mErrors "github.com/jeffotoni/goscheduler/sdk/errors"
+	z "github.com/jeffotoni/goscheduler/sdk/glogs"
+	mw "github.com/jeffotoni/goscheduler/sdk/middleware"
 	"github.com/jeffotoni/quick"
 )
 
@@ -73,14 +73,19 @@ func (s *HConn) SpecUpdate(c *quick.Ctx) error {
 	}
 
 	err = rspec.UpdateSpec(ctx, mDB, mspec.UpdateSpecIn{
-		TraceID:  objTraceID,
-		Username: reqBody.Username,
-		Password: reqBody.Password,
-		Token:    reqBody.Token,
+		TraceID: objTraceID,
+		Name:    reqBody.Name,
+		Method:  reqBody.Method,
+		Spec:    reqBody.Spec,
+		Headers: reqBody.Headers,
 	})
 	if err != nil {
 		z.Error(zl, z.LogData{Msg: err.Error(), Code: quick.StatusBadRequest})
 		return c.Status(quick.StatusBadRequest).JSON(mErrors.Errors{Error: err.Error()})
+	}
+
+	if reqBody.Spec != nil {
+		go rspec.PublishSpec(ctx, zl, s.RabbitMQP, objTraceID)
 	}
 
 	return c.Status(quick.StatusNoContent).JSON(nil)

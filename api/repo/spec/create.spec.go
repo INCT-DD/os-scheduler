@@ -6,10 +6,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	mspec "github.com/jeffotoni/INCT-DD/os-scheduler/api/models/spec"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/crypt"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/fmts"
-	mongoconn "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/mongo/conn"
+	mspec "github.com/jeffotoni/goscheduler/api/models/spec"
+	"github.com/jeffotoni/goscheduler/sdk/fmts"
+	mongoconn "github.com/jeffotoni/goscheduler/sdk/mongo/conn"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -19,21 +18,14 @@ func CreateSpec(ctx context.Context, mongoMain *mongo.Database, in mspec.CreateS
 		return nil, err
 	}
 
-	exists, specData, err := checkSpecExists(ctx, mongoMain, in.TraceID)
+	err := checkSpecExistsCreate(ctx, mongoMain, in)
 	if err != nil {
 		return nil, err
 	}
 
-	if !exists {
-		err = createSpec(ctx, mongoMain, in)
-		if err != nil {
-			return nil, err
-		}
-	} else {
-		err = updateSpec(ctx, mongoMain, in, specData)
-		if err != nil {
-			return nil, err
-		}
+	err = createSpec(ctx, mongoMain, in)
+	if err != nil {
+		return nil, err
 	}
 
 	return &mspec.CreateSpecOut{
@@ -41,33 +33,31 @@ func CreateSpec(ctx context.Context, mongoMain *mongo.Database, in mspec.CreateS
 	}, nil
 }
 
-func checkSpecExists(ctx context.Context, mongoMain *mongo.Database, traceID string) (exists bool, objCheck mspec.SpecDB, err error) {
+func checkSpecExistsCreate(ctx context.Context, mongoMain *mongo.Database, in mspec.CreateSpecIn) (err error) {
 	c := mongoMain.Collection(mspec.SPEC_MONGO_DB_COLLECTION)
 
-	res := c.FindOne(
-		ctx,
-		bson.D{
-			{"trace_id", traceID},
-		},
-	)
-	err = res.Err()
+	countTraceID, err := c.CountDocuments(ctx, bson.D{
+		{"trace_id", in.TraceID},
+	})
 	if err != nil {
-		if err != mongo.ErrNoDocuments {
-			return false, mspec.SpecDB{}, errors.New(fmts.ConcatStr("unable to check if spec already exists - ", err.Error()))
-		}
+		return errors.New(fmts.ConcatStr("unable to check if trace ID already exists - ", err.Error()))
 	}
 
-	err = res.Decode(&objCheck)
-	if err != nil {
-		if err != mongo.ErrNoDocuments {
-			return false, mspec.SpecDB{}, errors.New(fmts.ConcatStr("unable to decode existing spec - ", err.Error()))
-		}
+	if countTraceID > 0 {
+		return errors.New("trace ID already exists")
 	}
 
-	if len(objCheck.UUID) > 0 {
-		return true, objCheck, nil
+	countName, err := c.CountDocuments(ctx, bson.D{
+		{"name", in.Name},
+	})
+	if err != nil {
+		return errors.New(fmts.ConcatStr("unable to check if name already exists - ", err.Error()))
 	}
-	return false, mspec.SpecDB{}, nil
+
+	if countName > 0 {
+		return errors.New("name already exists")
+	}
+	return
 }
 
 func createSpec(ctx context.Context, mongoMain *mongo.Database, in mspec.CreateSpecIn) (err error) {
@@ -75,52 +65,29 @@ func createSpec(ctx context.Context, mongoMain *mongo.Database, in mspec.CreateS
 
 	objUUID := uuid.NewString()
 
-	in.Password, err = crypt.Encrypt(in.Password)
+	specStatus, err := mspec.GetSpecStatus(mspec.SPEC_STATUS_WAITING)
 	if err != nil {
-		return errors.New(fmts.ConcatStr("unable to crypt password - ", err.Error()))
+		return err
 	}
-	in.Password = crypt.Encode64String(in.Password)
 
 	objDB := mspec.SpecDB{
 		UUID:      objUUID,
 		TraceID:   in.TraceID,
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
-		Username:  in.Username,
-		Password:  in.Password,
-		Token:     in.Token,
+		Name:      in.Name,
+		Method:    in.Method,
+		Spec:      in.Spec,
+		Status:    specStatus,
+	}
+
+	if in.Headers != nil {
+		objDB.Headers = *in.Headers
 	}
 
 	_, err = c.InsertOne(ctx, objDB)
 	if err != nil {
 		return errors.New(fmts.ConcatStr("unable to create spec - ", err.Error()))
-	}
-	return nil
-}
-
-func updateSpec(ctx context.Context, mongoMain *mongo.Database, in mspec.CreateSpecIn, objCheck mspec.SpecDB) (err error) {
-	c := mongoMain.Collection(mspec.SPEC_MONGO_DB_COLLECTION)
-
-	in.Password, err = crypt.Encrypt(in.Password)
-	if err != nil {
-		return errors.New(fmts.ConcatStr("unable to crypt password - ", err.Error()))
-	}
-	in.Password = crypt.Encode64String(in.Password)
-
-	objDB := objCheck
-	objDB.UpdatedAt = time.Now()
-	objDB.Username = in.Username
-	objDB.Password = in.Password
-	objDB.Token = in.Token
-
-	_, err = c.UpdateByID(
-		ctx,
-		objDB.UUID,
-		bson.D{
-			{"$set", objDB},
-		})
-	if err != nil {
-		return errors.New(fmts.ConcatStr("unable to update existing spec - ", err.Error()))
 	}
 	return nil
 }

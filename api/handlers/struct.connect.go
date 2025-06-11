@@ -1,6 +1,6 @@
 package handlers
 
-import connects "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/connects"
+import connects "github.com/jeffotoni/goscheduler/sdk/connects"
 
 type HConn struct {
 	*connects.HConn

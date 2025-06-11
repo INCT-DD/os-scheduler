@@ -3,8 +3,8 @@ package main
 import (
 	"embed"
 
-	apiconfig "github.com/jeffotoni/INCT-DD/os-scheduler/apidoc/config"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/config"
+	apiconfig "github.com/jeffotoni/goscheduler/apidoc/config"
+	"github.com/jeffotoni/goscheduler/sdk/config"
 	"github.com/jeffotoni/quick"
 )
 
@@ -17,8 +17,9 @@ func main() {
 	})
 
 	q.Get("/v1/apidoc/ping", func(c *quick.Ctx) error {
-		return c.Status(200).JSON(quick.M{
-			"pong": "apidoc",
+		c.Set("Content-Type", "application/json")
+		return c.Status(quick.StatusOK).JSON(quick.M{
+			"pong": "🏓 apidoc",
 		})
 	})
 

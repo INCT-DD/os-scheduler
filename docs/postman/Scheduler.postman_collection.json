@@ -1,244 +1,380 @@
 {
 	"info": {
-		"_postman_id": "96c5bc5e-b310-46ac-9192-00b5bd49e785",
+		"_postman_id": "0ffd8761-a99f-49c1-a667-b0fb630eb053",
 		"name": "Scheduler",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "29845479"
 	},
 	"item": [
 		{
-			"name": "API / Scheduler",
+			"name": "API",
 			"item": [
 				{
-					"name": "Create process",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"key1\": \"val1\",\n    \"key2\": \"key2\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{baseUrl}}/v1/api/scheduler/process",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"v1",
-								"api",
-								"scheduler",
-								"process"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Read process (get one)",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{baseUrl}}/v1/api/scheduler/process/:id",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"v1",
-								"api",
-								"scheduler",
-								"process",
-								":id"
-							],
-							"variable": [
-								{
-									"key": "id",
-									"value": ""
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Status process",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{baseUrl}}/v1/api/scheduler/process/:id/status",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"v1",
-								"api",
-								"scheduler",
-								"process",
-								":id",
-								"status"
-							],
-							"variable": [
-								{
-									"key": "id",
-									"value": ""
-								}
-							]
-						}
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "API / Spec",
-			"item": [
-				{
-					"name": "Create spec",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"username\": \"spec001\",\n    \"password\": \"5wDBqSQRb6Ujm1JezXMvwjBHaqJO1RBs\",\n    \"token\": \"8710aeb6-0ded-48e9-80d6-8e55ffd4d6bc\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{baseUrl}}/v1/api/spec",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"v1",
-								"api",
-								"spec"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Read spec (get one)",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{baseUrl}}/v1/api/spec/:id",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"v1",
-								"api",
-								"spec",
-								":id"
-							],
-							"variable": [
-								{
-									"key": "id",
-									"value": ""
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Update spec",
-					"request": {
-						"method": "PUT",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"username\": \"spec002\",\n    \"password\": \"5wDBqSQRb6Ujm1JezXMvwjBHaqJO1RBs\",\n    \"token\": \"8710aeb6-0ded-48e9-80d6-8e55ffd4d6bc\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{baseUrl}}/v1/api/spec/:id",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"v1",
-								"api",
-								"spec",
-								":id"
-							],
-							"variable": [
-								{
-									"key": "id",
-									"value": ""
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Delete spec",
-					"request": {
-						"method": "DELETE",
-						"header": [],
-						"url": {
-							"raw": "{{baseUrl}}/v1/api/spec/:id",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"v1",
-								"api",
-								"spec",
-								":id"
-							],
-							"variable": [
-								{
-									"key": "id",
-									"value": ""
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "List specs (get all)",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{baseUrl}}/v1/api/spec/:offset/:limit",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"v1",
-								"api",
-								"spec",
-								":offset",
-								":limit"
-							],
-							"variable": [
-								{
-									"key": "offset",
-									"value": "0"
+					"name": "Scheduler",
+					"item": [
+						{
+							"name": "Create process",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"service\": \"Filmot\",\n    \"query\": \"hello world\",\n    \"channel\": \"Technology Explained\",\n    \"channelCount\": 5,\n    \"queryVideoID\": \"dQw4w9WgXcQ\",\n    \"lang\": \"en\",\n    \"page\": 2,\n    \"category\": \"Science & Technology\",\n    \"excludeCategory\": \"Music,Gaming\",\n    \"license\": 2,\n    \"maxViews\": 50000,\n    \"minViews\": 5000,\n    \"maxLikes\": 2000,\n    \"minLikes\": 100,\n    \"country\": 14,\n    \"channelID\": \"UCBJycsmduvYEL83R_U4JriQ\",\n    \"title\": \"Tutorial\",\n    \"startDuration\": 300,\n    \"endDuration\": 600,\n    \"searchManualSubs\": 1,\n    \"startDate\": \"2023-01-01\",\n    \"endDate\": \"2023-12-31\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
 								},
-								{
-									"key": "limit",
-									"value": "100"
+								"url": {
+									"raw": "{{baseApiUrl}}/v1/api/scheduler/process",
+									"host": [
+										"{{baseApiUrl}}"
+									],
+									"path": [
+										"v1",
+										"api",
+										"scheduler",
+										"process"
+									]
 								}
+							},
+							"response": []
+						},
+						{
+							"name": "Read process (get one)",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseApiUrl}}/v1/api/scheduler/process/:id",
+									"host": [
+										"{{baseApiUrl}}"
+									],
+									"path": [
+										"v1",
+										"api",
+										"scheduler",
+										"process",
+										":id"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": ""
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Status process",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseApiUrl}}/v1/api/scheduler/process/:id/status",
+									"host": [
+										"{{baseApiUrl}}"
+									],
+									"path": [
+										"v1",
+										"api",
+										"scheduler",
+										"process",
+										":id",
+										"status"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": ""
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					],
+					"auth": {
+						"type": "basic",
+						"basic": [
+							{
+								"key": "password",
+								"value": "{{basicAuthPassword}}",
+								"type": "string"
+							},
+							{
+								"key": "username",
+								"value": "{{basicAuthUsername}}",
+								"type": "string"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"packages": {},
+								"exec": [
+									""
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"packages": {},
+								"exec": [
+									""
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Spec",
+					"item": [
+						{
+							"name": "Create spec",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"Filmot\",\n    \"method\": \"GET\",\n    \"headers\": {\n        \"x-rapidapi-host\": \"filmot-tube-metadata-archive.p.rapidapi.com\",\n        \"x-rapidapi-key\": \"THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB\"\n    },\n    \"spec\": \"b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseApiUrl}}/v1/api/spec",
+									"host": [
+										"{{baseApiUrl}}"
+									],
+									"path": [
+										"v1",
+										"api",
+										"spec"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Read spec (get one)",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseApiUrl}}/v1/api/spec/:id",
+									"host": [
+										"{{baseApiUrl}}"
+									],
+									"path": [
+										"v1",
+										"api",
+										"spec",
+										":id"
+									],
+									"query": [
+										{
+											"key": "spec",
+											"value": "true",
+											"description": "Whether to return field 'spec' in the response. (Default: false)",
+											"disabled": true
+										}
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": ""
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Status spec",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseApiUrl}}/v1/api/spec/:id/status",
+									"host": [
+										"{{baseApiUrl}}"
+									],
+									"path": [
+										"v1",
+										"api",
+										"spec",
+										":id",
+										"status"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": ""
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update spec",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"Filmot\",\n    \"method\": \"GET\",\n    \"headers\": {\n        \"x-rapidapi-host\": \"filmot-tube-metadata-archive.p.rapidapi.com\",\n        \"x-rapidapi-key\": \"THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB\"\n    },\n    \"spec\": \"b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseApiUrl}}/v1/api/spec/:id",
+									"host": [
+										"{{baseApiUrl}}"
+									],
+									"path": [
+										"v1",
+										"api",
+										"spec",
+										":id"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": ""
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Delete spec",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseApiUrl}}/v1/api/spec/:id",
+									"host": [
+										"{{baseApiUrl}}"
+									],
+									"path": [
+										"v1",
+										"api",
+										"spec",
+										":id"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": ""
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "List specs (get all)",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseApiUrl}}/v1/api/spec/:offset/:limit",
+									"host": [
+										"{{baseApiUrl}}"
+									],
+									"path": [
+										"v1",
+										"api",
+										"spec",
+										":offset",
+										":limit"
+									],
+									"variable": [
+										{
+											"key": "offset",
+											"value": "0"
+										},
+										{
+											"key": "limit",
+											"value": "100"
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					],
+					"auth": {
+						"type": "basic",
+						"basic": [
+							{
+								"key": "password",
+								"value": "{{basicAuthPassword}}",
+								"type": "string"
+							},
+							{
+								"key": "username",
+								"value": "{{basicAuthUsername}}",
+								"type": "string"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"packages": {},
+								"exec": [
+									""
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"packages": {},
+								"exec": [
+									""
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "API / Ping",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseApiUrl}}/v1/api/ping",
+							"host": [
+								"{{baseApiUrl}}"
+							],
+							"path": [
+								"v1",
+								"api",
+								"ping"
 							]
 						}
 					},
@@ -247,41 +383,110 @@
 			]
 		},
 		{
-			"name": "Ping",
-			"request": {
-				"method": "GET",
-				"header": [],
-				"url": {
-					"raw": "{{baseUrl}}/v1/api/scheduler/ping",
-					"host": [
-						"{{baseUrl}}"
-					],
-					"path": [
-						"v1",
-						"api",
-						"scheduler",
-						"ping"
-					]
+			"name": "API Doc",
+			"item": [
+				{
+					"name": "API Doc / Ping",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseApiDocUrl}}/v1/apidoc/ping",
+							"host": [
+								"{{baseApiDocUrl}}"
+							],
+							"path": [
+								"v1",
+								"apidoc",
+								"ping"
+							]
+						}
+					},
+					"response": []
 				}
+			],
+			"auth": {
+				"type": "noauth"
 			},
-			"response": []
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"exec": [
+							""
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"exec": [
+							""
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Worker",
+			"item": [
+				{
+					"name": "Worker / Ping",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseWorkerUrl}}/v1/worker/ping",
+							"host": [
+								"{{baseWorkerUrl}}"
+							],
+							"path": [
+								"v1",
+								"worker",
+								"ping"
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"auth": {
+				"type": "noauth"
+			},
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"exec": [
+							""
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"exec": [
+							""
+						]
+					}
+				}
+			]
 		}
 	],
-	"auth": {
-		"type": "basic",
-		"basic": [
-			{
-				"key": "password",
-				"value": "{{basicAuthPassword}}",
-				"type": "string"
-			},
-			{
-				"key": "username",
-				"value": "{{basicAuthUsername}}",
-				"type": "string"
-			}
-		]
-	},
 	"event": [
 		{
 			"listen": "prerequest",
@@ -306,8 +511,18 @@
 	],
 	"variable": [
 		{
-			"key": "baseUrl",
+			"key": "baseApiUrl",
 			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "baseApiDocUrl",
+			"value": "http://localhost:8082",
+			"type": "string"
+		},
+		{
+			"key": "baseWorkerUrl",
+			"value": "http://localhost:8081",
 			"type": "string"
 		},
 		{

@@ -5,19 +5,17 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"time"
 
-	mscheduler "github.com/jeffotoni/INCT-DD/os-scheduler/api/models/scheduler"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/config"
-	connects "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/connects"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/fmts"
-	z "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/glogs"
+	"github.com/jeffotoni/goscheduler/sdk/config"
+	connects "github.com/jeffotoni/goscheduler/sdk/connects"
+	"github.com/jeffotoni/goscheduler/sdk/fmts"
+	z "github.com/jeffotoni/goscheduler/sdk/glogs"
+	m "github.com/jeffotoni/goscheduler/worker/models"
+	rscheduler "github.com/jeffotoni/goscheduler/worker/repo/scheduler.process"
+	rspec "github.com/jeffotoni/goscheduler/worker/repo/spec"
 	"github.com/jeffotoni/quick/glog"
 	"github.com/jeffotoni/quick/rand"
 	"github.com/rabbitmq/amqp091-go"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 type OrderConsumer struct {
@@ -35,7 +33,7 @@ func (o *OrderConsumer) ProcessMessage(msg amqp091.Delivery) error {
 
 	zl := z.New(handler, service, traceID, nil)
 
-	var jQ mscheduler.SchedulerProcess
+	var jQ m.QueueMsg
 	err := json.Unmarshal([]byte(msg.Body), &jQ)
 	if err != nil {
 		err = fmt.Errorf("⚠️ Error scheduler process queue data is not valid: %v", err)
@@ -64,25 +62,27 @@ func (o *OrderConsumer) ProcessMessage(msg amqp091.Delivery) error {
 	zl.TraceID = jQ.TraceID
 	zl.QueueMsgBody = string(msg.Body)
 
-	fmt.Println("Consumer message with ID: ", jQ.TraceID)
-	fmt.Println("Data: ", string(msg.Body))
+	if jQ.Type == m.QUEUE_MSG_TYPE_SPEC {
 
-	if len(jQ.TraceID) > 0 {
-		err = setStatus(ctx, mDB, jQ.TraceID, mscheduler.SCHEDULER_PROCESS_STATUS_IN_PROGRESS)
+		err = rspec.HandleSpec(ctx, zl, mDB, jQ.TraceID)
 		if err != nil {
-			z.Error(zl, z.LogData{
-				Msg: err.Error(),
-				OtherData: map[string]interface{}{
-					"scheduler_process": jQ,
-					"trace_id":          traceID,
-				},
-			})
-			return err
+			return nil
 		}
-	}
+	} else if jQ.Type == m.QUEUE_MSG_TYPE_SCHEDULER_PROCESS {
 
-	if err := msg.Ack(false); err != nil {
-		err = fmt.Errorf("⚠️ Error acknowledging message: %v", err)
+		err = rscheduler.HandleSchedulerProcess(ctx, zl, o.RabbitMQP, mDB, jQ.TraceID)
+		if err != nil {
+			return nil
+		}
+	} else if jQ.Type == m.QUEUE_MSG_TYPE_SCHEDULER_PROCESS_RESPONSE {
+
+		err = rscheduler.HandleSchedulerProcessResponse(ctx, zl, mDB, jQ.TraceID, jQ.Data)
+		if err != nil {
+			return nil
+		}
+	} else {
+		err = errors.New(fmts.ConcatStr("invalid 'Type' for queue message: ", jQ.Type))
+
 		z.Error(zl, z.LogData{
 			Msg: err.Error(),
 			OtherData: map[string]interface{}{
@@ -103,24 +103,4 @@ func getTraceId(key string) (traceID string, ctx context.Context, cancel context
 		Set(key, traceID).
 		Build()
 	return
-}
-
-func setStatus(ctx context.Context, mongoMain *mongo.Database, traceID, status string) error {
-	c := mongoMain.Collection(mscheduler.SCHEDULER_PROCESS_MONGO_DB_COLLECTION)
-
-	_, err := c.UpdateOne(
-		ctx,
-		bson.D{
-			{"trace_id", traceID},
-		},
-		bson.D{{"$set", bson.D{
-			{"status", status},
-			{"updated_at", time.Now()},
-		}}},
-		options.Update(),
-	)
-	if err != nil {
-		return errors.New(fmts.ConcatStr("unable to update scheduler process by trace ID: ", traceID, " - ", err.Error()))
-	}
-	return nil
 }

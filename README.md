@@ -26,7 +26,6 @@ goscheduler/
 ├── docs/
 │   ├── postman/
 │   └── swagger/
-├── nginx/
 ├── sdk/
 │   ├── config/
 │   ├── connects/
@@ -44,7 +43,12 @@ goscheduler/
 │       └── v2/
 ├── worker/
 │   ├── config/
+│   ├── models/
+│   ├── python/
 │   ├── scheduler.process/
+│   ├── repo/
+│   │   └── scheduler.process/
+│   │   └── spec/
 │   ├── Dockerfile
 │   └── main.go
 ├── .env
@@ -78,8 +82,8 @@ goscheduler/
 │   Client   │ --> │    API     │ --> │ RabbitMQ   │
 │            │     │            │     │            │
 └────────────┘     └────────────┘     └─────┬──────┘
-                                           │
-                                           ▼
+                                            │
+                                            ▼
                                       ┌────────────┐
                                       │  Worker    │
                                       └─────┬──────┘
@@ -91,8 +95,9 @@ goscheduler/
 ```
 
 - **API**: Receives and manages scheduling requests, exposes RESTful endpoints.
-- **Worker**: Consumes tasks from RabbitMQ, processes them, and updates their status in MongoDB.
 - **RabbitMQ**: Message broker for decoupling API and Worker.
+- **Worker**: Consumes tasks from RabbitMQ, processes them, and updates their status in MongoDB.
+- **Python**: Generates client from API spec, executes scheduler process commands.
 - **MongoDB**: Stores process/task state and data.
 - **Redis**: (Optional) Used for caching or fast access.
 
@@ -107,9 +112,11 @@ goscheduler/
 
 ## Project Structure
 
-```
+```bash
 /
 ├── api/        # API service (Dockerfile, handlers, models)
+├── apidoc/     # API doc service for documentation
+├── docs/       # Documentation files (Swagger, postman collection)
 ├── worker/     # Worker service (Dockerfile, processing logic)
 ├── sdk/        # Shared Go packages and utilities
 ├── .env        # Environment variables
@@ -129,7 +136,7 @@ goscheduler/
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/jeffotoni/INCT-DD/os-scheduler.git
+git clone https://github.com/jeffotoni/goscheduler.git
 git checkout main
 cd goscheduler
 ```
@@ -146,7 +153,7 @@ This will launch:
 - **MongoDB**
 - **Redis**
 - **API** (default: http://localhost:8080)
-- **Worker**
+- **Worker** (with python and python lib requirements)
 
 ### 4. Stopping Services
 ```bash
@@ -313,7 +320,7 @@ docker build \
 ```
 
 ```bash
-docker run --rm -p 8080:8080 goscheduler_worker:latest 
+docker run --rm -p 8081:8081 goscheduler_worker:latest 
 ```
 
 ---
@@ -332,27 +339,31 @@ Authorization: Basic <base64>
 
 {
   "service": "Filmot",
-  "query": "hello world",
-  "channel": "Technology Explained",
-  "channelCount": 5,
-  "queryVideoID": "dQw4w9WgXcQ",
-  "lang": "en",
-  "page": 2,
-  "category": "Science & Technology",
-  "excludeCategory": "Music,Gaming",
-  "license": 2,
-  "maxViews": 50000,
-  "minViews": 5000,
-  "maxLikes": 2000,
-  "minLikes": 100,
-  "country": 14,
-  "channelID": "UCBJycsmduvYEL83R_U4JriQ",
-  "title": "Tutorial",
-  "startDuration": 300,
-  "endDuration": 600,
-  "searchManualSubs": 1,
-  "startDate": "2023-01-01",
-  "endDate": "2023-12-31"
+  "endpoint": "/getsearchsubtitles",
+  "method": "GET",
+  "query_params": {
+    "query": "hello world",
+    "channel": "Technology Explained",
+    "channelCount": 5,
+    "queryVideoID": "dQw4w9WgXcQ",
+    "lang": "en",
+    "page": 2,
+    "category": "Science & Technology",
+    "excludeCategory": "Music,Gaming",
+    "license": 2,
+    "maxViews": 50000,
+    "minViews": 5000,
+    "maxLikes": 2000,
+    "minLikes": 100,
+    "country": 14,
+    "channelID": "UCBJycsmduvYEL83R_U4JriQ",
+    "title": "Tutorial",
+    "startDuration": 300,
+    "endDuration": 600,
+    "searchManualSubs": 1,
+    "startDate": "2023-01-01",
+    "endDate": "2023-12-31"
+  }
 }
 ```
 **Response:**
@@ -384,10 +395,53 @@ GET /v1/api/scheduler/process/{id}
 GET /v1/api/scheduler/process/{id}/status
 ```
 **Response:**
+
+Example scheduler process success 
 ```json
 {
-  "status": "SUCCESS",
-  "description": "The request has been tested and the process has been completed successfully."
+    "status": "SUCCESS",
+    "message": "The request has been executed and the process has been completed successfully.",
+    "step": [
+        "Received in the API",
+        "Received in the worker",
+        "Executed command successfully"
+    ]
+}
+```
+
+Example scheduler process with error
+```json
+{
+    "status": "ERROR",
+    "message": "There was one or more errors trying to execute scheduler process.",
+    "error": "The command could not be executed because the service requested (Filmot) is not available.",
+    "step": [
+        "Received in the API",
+        "Received in the worker"
+    ]
+}
+```
+
+#### Get Process Response
+```
+GET /v1/api/scheduler/process/{id}/response
+```
+**Response:**
+
+Example of a scheduler process response that executed successfully. Notice that this is just as the response from the request.
+```json
+{
+  "totalresultcount": 0,
+  "result": []
+}
+```
+
+Example of a scheduler process response that had one or more errors.
+```json
+{
+    "error": "HTTPError",
+    "message": "401 Client Error: Unauthorized for url",
+    "status_code": 401
 }
 ```
 
@@ -397,9 +451,13 @@ GET /v1/api/scheduler/process/{id}/status
 ```
 POST /v1/api/spec
 {
-  "username": "user1",
-  "password": "pass123",
-  "token": "token123"
+  "name": "Filmot",
+  "method": "GET",
+  "headers": {
+      "x-rapidapi-host": "filmot-tube-metadata-archive.p.rapidapi.com",
+      "x-rapidapi-key": "THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB"
+  },
+  "spec": "b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K"
 }
 ```
 **Response:**
@@ -424,12 +482,67 @@ GET /v1/api/spec/{id}
 }
 ```
 
+Use the query param `spec` to return field spec. (Default value: `false`)
+
+```
+GET /v1/api/spec/{id}?spec=true
+```
+**Response:**
+```json
+{
+  "trace_id": "trace-789",
+  "created_at": "2023-01-01T12:00:00Z",
+  "updated_at": "2023-01-02T12:00:00Z",
+  "username": "user1",
+  "token": "token123",
+  "spec": "b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K"
+}
+```
+
+#### Get Spec Status
+```
+GET /v1/api/spec/{id}/status
+```
+**Response:**
+
+Example spec 
+```json
+{
+    "status": "READY",
+    "message": "The spec has been processed and is now ready to be tested.",
+    "step": [
+        "Received in the API",
+        "Received in the worker",
+        "Generated query YAML"
+    ]
+}
+```
+
+Example spec with error
+```json
+{
+    "status": "ERROR",
+    "message": "The spec has one or more errors.",
+    "error": "failed to execute the script",
+    "step": [
+        "Received in the API",
+        "Received in the worker",
+        "Generated query YAML"
+    ]
+}
+```
+
 #### Update Spec
 ```
 PUT /v1/api/spec/{id}
 {
-  "username": "user1_updated",
-  "token": "token123_updated"
+    "name": "Filmot",
+    "method": "GET",
+    "headers": {
+        "x-rapidapi-host": "filmot-tube-metadata-archive.p.rapidapi.com",
+        "x-rapidapi-key": "THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB"
+    },
+    "spec": "b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K"
 }
 ```
 
@@ -449,11 +562,27 @@ GET /v1/api/spec/{offset}/{limit}
   "results": [
     {
       "trace_id": "trace-123",
-      "username": "user1"
+      "created_at": "2025-06-04T14:57:59.589Z",
+      "updated_at": "2025-06-04T16:55:32.84Z",
+      "name": "Filmot",
+      "method": "GET",
+      "status": "READY",
+      "headers": {
+          "x-rapidapi-host": "filmot-tube-metadata-archive.p.rapidapi.com",
+          "x-rapidapi-key": "THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB"
+      }
     },
     {
       "trace_id": "trace-456",
-      "username": "user2"
+      "created_at": "2025-06-04T14:57:59.589Z",
+      "updated_at": "2025-06-04T16:55:32.84Z",
+      "name": "Filmot",
+      "method": "GET",
+      "status": "READY",
+      "headers": {
+          "x-rapidapi-host": "filmot-tube-metadata-archive.p.rapidapi.com",
+          "x-rapidapi-key": "THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB"
+      }
     }
   ]
 }
@@ -486,6 +615,45 @@ GET /v1/api/spec/{offset}/{limit}
 | resp_headers | object | Header array of the response |
 | content_length | int | Size of the request body in bytes (e.g. `136`) |
 | method | string | Method of the request (e.g. `GET`) |
+| host | string | Host name from the HTTP request (e.g. `localhost:8080`) |
+| agent | string | `User-Agent` value from the HTTP request Header (e.g. `PostmanRuntime/7.37.3`) |
+| remote_ip | string | `X-Real-IP` value from the HTTP request Header (e.g. `127.0.0.1`) |
+| req_body | string | Payload of the HTTP request |
+| queue_msg_body | string | Body of the message received in queue. Usually used in the worker |
+| other_data | object | Any other relevant data that can be useful in the log |
+
+### Configure API Log
+
+There are options to control the logs in the `.env` file.
+
+- **GLOGS_LOG_TYPE** (string) (Default: `text`)
+
+Defines the type of the output of the log. (Values `json`, `text`)
+
+**Text**
+
+```bash
+6:14PM ERR json: cannot unmarshal number into Go struct field CreateSpecReq.username of type string @timestamp=2025-06-03T18:14:36.606Z X-TRACE-ID=aKmtdLr6B7KvWiE8 agent=PostmanRuntime/7.37.3 content_length=270 data="2025-06-03 18:14:36" handler="func (s *connects.HConn) SpecCreate(c *quick.Ctx)" host=localhost:8080 latency="0 ms" method=POST remote_ip=127.0.0.1 req_body={"password":"5wDBqSQRb6Ujm1JezXMvwjBHaqJO1RBs","spec":"b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K","token":"8710aeb6-0ded-48e9-80d6-8e55ffd4d6bc","username":1} req_headers={"Accept":["*/*"],"Accept-Encoding":["gzip, deflate, br"],"Authorization":["Basic xxxx"],"Cache-Control":["no-cache"],"Connection":["keep-alive"],"Content-Length":["270"],"Content-Type":["application/json"],"Postman-Token":["76105005-6180-417e-8bee-83a91ef01f1e"],"User-Agent":["PostmanRuntime/7.37.3"]} resp_headers={"Content-Encoding":["gzip"],"Content-Type":["application/json"],"Vary":["Accept-Encoding"],"X-Trace-Id":["aKmtdLr6B7KvWiE8"]} service=api.goscheduler status=400 time_end=2025-06-03T18:14:36.606Z time_start=2025-06-03T18:14:36.606Z url=/v1/api/spec
+```
+
+**JSON**
+
+```json
+{"level":"error","@timestamp":"2025-06-03T18:14:10.277Z","data":"2025-06-03 18:14:10","X-TRACE-ID":"RfZ3NhX7noIF26tZ","service":"api.goscheduler","handler":"func (s *connects.HConn) SpecCreate(c *quick.Ctx)","time_start":"2025-06-03T18:14:10.277Z","time_end":"2025-06-03T18:14:10.277Z","latency":"0 ms","url":"/v1/api/spec","req_headers":{"Accept":["*/*"],"Accept-Encoding":["gzip, deflate, br"],"Authorization":["Basic xxxx"],"Cache-Control":["no-cache"],"Connection":["keep-alive"],"Content-Length":["270"],"Content-Type":["application/json"],"Postman-Token":["4f7c1ac7-f102-4cc4-b29d-736433c1d47e"],"User-Agent":["PostmanRuntime/7.37.3"]},"resp_headers":{"Content-Encoding":["gzip"],"Content-Type":["application/json"],"Vary":["Accept-Encoding"],"X-Trace-Id":["RfZ3NhX7noIF26tZ"]},"content_length":270,"method":"POST","host":"localhost:8080","agent":"PostmanRuntime/7.37.3","remote_ip":"127.0.0.1","req_body":{
+    "username": 1,
+    "password": "5wDBqSQRb6Ujm1JezXMvwjBHaqJO1RBs",
+    "token": "8710aeb6-0ded-48e9-80d6-8e55ffd4d6bc",
+    "spec": "b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K"
+},"status":400,"message":"json: cannot unmarshal number into Go struct field CreateSpecReq.username of type string"}
+```
+
+- **GLOGS_WRITE_STDOUT** (boolean) (Default: `true`)
+
+Whether or not to display the log output. (Values `false`, `true`)
+
+- **GLOGS_INSERT_MONGODB** (boolean) (Default: `true`)
+
+Whether or not to save log to MongoDB. (Values `false`, `true`)
 
 ---
 
@@ -493,23 +661,25 @@ GET /v1/api/spec/{offset}/{limit}
 
 ### Architecture Diagram
 ```
-┌────────────┐     ┌────────────┐     ┌────────────┐
-│            │     │            │     │            │
-│   Client   │ --> │    API     │ --> │ RabbitMQ   │
-│            │     │            │     │            │
-└────────────┘     └────────────┘     └─────┬──────┘
-                                           │
-                                           ▼
-                                      ┌────────────┐
-                                      │  Worker    │
-                                      │ (5 concurrent│
-                                      │  workers)  │
-                                      └─────┬──────┘
-                                            │
-                                            ▼
-                                       ┌─────────┐
-                                       │ MongoDB │
-                                       └─────────┘
+ ┌────────────┐
+ │            │
+ │   Client   │
+ │            │
+ └────────────┘
+    │     ▲
+    ▼     |
+ ┌────────────┐     ┌────────────┐
+ │            │     │            │
+ │    API     │────▶│  RabbitMQ  │
+ │            │     │            │
+ └────────────┘     └────────────┘
+    │     ▲                │ 
+    ▼     |                ▼ 
+ ┌────────────┐     ┌────────────┐     ┌────────────┐
+ │            │----▶│            │────▶│            │
+ │  MongoDB   │     │   Worker   │     │   Python   │
+ │            │◀────│            │◀----│            │
+ └────────────┘     └────────────┘     └────────────┘
 ```
 
 ### Detailed Flow
@@ -522,28 +692,78 @@ GET /v1/api/spec/{offset}/{limit}
 
 ### Status Transition Diagram
 ```
-┌──────────┐    ┌─────────────┐    ┌───────┐    ┌─────────┐
-│          │    │             │    │       │    │         │
-│ WAITING  │ -> │ IN_PROGRESS │ -> │ READY │ -> │ SUCCESS │
-│          │    │             │    │       │    │         │
-└──────────┘    └─────────────┘    └───────┘    └─────────┘
-       │                                   ▲
-       │                                   │
-       ▼                                   │
-   ┌─────────┐                             │
-   │         │                             │
-   │  ERROR  │─────────────────────────────┘
-   │         │
-   └─────────┘
+ ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
+ │             │    │             │    │             │
+ │   WAITING   │───▶│ IN_PROGRESS │───▶│    ERROR    │
+ │             │    │             │    │             │
+ └─────────────┘    └─────────────┘    └─────────────┘
+                           │                  ▲
+                           │                  │
+                           ▼                  │
+                    ┌─────────────┐           │
+                    │             │           │
+                    │    READY    │───────────┘
+                    │             │
+                    └─────────────┘
+                           │
+                           │
+                           ▼
+                    ┌─────────────┐
+                    │             │
+                    │   SUCCESS   │
+                    │             │
+                    └─────────────┘
 ```
 
 ### Worker Implementation
-The worker service:
+
+The worker service receives messages from the RabbitMQ consumer client and executes a function based in the type of the message.
+
+Overview of the worker service:
 - Consumes messages from RabbitMQ queue
 - Runs 5 concurrent workers for parallel processing
 - Updates task status in MongoDB at each stage
 - Handles errors and retries when necessary
 - Provides logging for monitoring and debugging
+
+#### Queue Message Format
+
+| Key | Type | Description |
+| -- | -- | -- |
+| trace_id | string | Trace ID of the object of the action. |
+| timestamp | string | Date and time of when the message was sent. (Format: `2006-01-02T15:04:05.000Z`) |
+| type | string | Used to describe what function worker will execute. (Values: `SPEC`, `SCHEDULER_PROCESS` and `SCHEDULER_PROCESS_RESPONSE`) |
+| data | any | Used to send any data relevant to the message. This field is not required and should be used with caution to avoid sending large amounts of data to queue. |
+
+Example of JSON queue message:
+
+```json
+{
+  "trace_id": "InWNbud8bBNLmRdo",
+  "timestamp": "2025-06-01T11:04:14.250Z",
+  "type": "SPEC"
+}
+```
+
+#### Queue Message Types
+
+**SPEC**: Handles spec created in the API.
+- Validates Trace ID and finds spec data in MongoDB
+- Updates status of spec for each stage
+- Generates `spec.yaml` file for the service unique name
+- Executes `generate_client.py` script to get endpoint, headers and URL information
+- Saves the script response in MongoDB and updates status accordingly
+
+**SCHEDULER_PROCESS**: Handles scheduler process created in the API.
+- Validates Trace ID and finds scheduler process data in MongoDB
+- Validates scheduler process service and finds spec by name
+- Validates spec status to make sure it is available
+- Executes `exec_command.py` script, encrypt response in base64
+- Publishes base64 response to RabbitMQ and updates status accordingly
+
+**SCHEDULER_PROCESS_RESPONSE**: Handles responses from scheduler process client requests.
+- Validates Trace ID and finds scheduler process data in MongoDB
+- Updates scheduler process with base64 encoded response
 
 ### Example Worker Log
 ```

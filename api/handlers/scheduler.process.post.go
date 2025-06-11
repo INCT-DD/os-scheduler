@@ -1,11 +1,12 @@
 package handlers
 
 import (
-	rscheduler "github.com/jeffotoni/INCT-DD/os-scheduler/api/repo/scheduler"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/config"
-	mErrors "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/errors"
-	z "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/glogs"
-	mw "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/middleware"
+	mscheduler "github.com/jeffotoni/goscheduler/api/models/scheduler"
+	rscheduler "github.com/jeffotoni/goscheduler/api/repo/scheduler"
+	"github.com/jeffotoni/goscheduler/sdk/config"
+	mErrors "github.com/jeffotoni/goscheduler/sdk/errors"
+	z "github.com/jeffotoni/goscheduler/sdk/glogs"
+	mw "github.com/jeffotoni/goscheduler/sdk/middleware"
 	"github.com/jeffotoni/quick"
 )
 
@@ -43,7 +44,7 @@ func (s *HConn) SchedulerProcessPost(c *quick.Ctx) error {
 		})
 	}
 
-	var reqBody map[string]interface{}
+	var reqBody mscheduler.SchedulerProcessReq
 	if err := c.BodyParser(&reqBody); err != nil {
 		z.Error(zl, z.LogData{Msg: err.Error(), Code: quick.StatusBadRequest})
 		return c.Status(quick.StatusBadRequest).JSON(mErrors.Errors{
@@ -65,7 +66,7 @@ func (s *HConn) SchedulerProcessPost(c *quick.Ctx) error {
 
 	ok := map[string]string{
 		"trace_id": sp.TraceID,
-		"status":   sp.Status,
+		"status":   sp.Status.Status,
 		"msg":      "Your request is waiting to be processed.",
 	}
 	return c.Status(quick.StatusOK).JSON(ok)

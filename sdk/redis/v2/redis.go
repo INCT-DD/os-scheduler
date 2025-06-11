@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"strings"
 	"sync"
 	"time"
 
@@ -33,43 +32,6 @@ type RedisConn struct {
 
 	ShowLogs bool
 	IsDocker bool
-}
-
-func redisURLFromOptions(opts *redis.Options) string {
-	scheme := "redis"
-
-	// TLS? Use rediss://
-	if opts.TLSConfig != nil {
-		scheme = "rediss"
-	}
-
-	// Extract host and port from Addr
-	host := "localhost"
-	port := "6379"
-	if strings.Contains(opts.Addr, ":") {
-		parts := strings.Split(opts.Addr, ":")
-		host = parts[0]
-		port = parts[1]
-	}
-
-	// Build auth string
-	auth := ""
-	if opts.Username != "" {
-		auth = opts.Username
-	}
-	if opts.Password != "" {
-		if auth != "" {
-			auth += ":" + opts.Password
-		} else {
-			auth = ":" + opts.Password
-		}
-	}
-	if auth != "" {
-		auth += "@"
-	}
-
-	// Final URL
-	return fmt.Sprintf("%s://%s%s:%s/%d", scheme, auth, host, port, opts.DB)
 }
 
 func New(addr, pass string, db, pool int, showLogs, isDocker bool) *RedisConn {
@@ -111,12 +73,7 @@ func (rc *RedisConn) ConnectWithRetry(ctx context.Context) {
 						MinVersion:         tls.VersionTLS12,
 					}
 				}
-
-				fmt.Println("Setting MongoDB URL for Docker...")
-				url := redisURLFromOptions(&rc.opts)
-				fmt.Println(url)
 			} else {
-
 				rc.opts = redis.Options{
 					Addr:     rc.Addr,
 					Password: rc.Password,
@@ -130,10 +87,6 @@ func (rc *RedisConn) ConnectWithRetry(ctx context.Context) {
 						MinVersion:         tls.VersionTLS12,
 					}
 				}
-
-				fmt.Println("Setting MongoDB URL for local...")
-				url := redisURLFromOptions(&rc.opts)
-				fmt.Println(url)
 			}
 
 			client := redis.NewClient(&rc.opts)

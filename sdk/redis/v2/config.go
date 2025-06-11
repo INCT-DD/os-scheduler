@@ -1,6 +1,6 @@
 package redis
 
-import "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/env"
+import "github.com/jeffotoni/goscheduler/sdk/env"
 
 var (
 	REDIS_ADDR     = env.GetString("REDIS_ADDR", "127.0.0.1:6379")

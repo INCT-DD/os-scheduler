@@ -1,4 +1,4 @@
-module github.com/jeffotoni/INCT-DD/os-scheduler
+module github.com/jeffotoni/goscheduler
 
 go 1.24.3
 

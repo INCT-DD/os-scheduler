@@ -1,7 +1,7 @@
 package config
 
 import (
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/config"
+	"github.com/jeffotoni/goscheduler/sdk/config"
 )
 
 var (

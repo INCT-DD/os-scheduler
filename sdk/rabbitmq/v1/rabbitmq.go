@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/config"
+	"github.com/jeffotoni/goscheduler/sdk/config"
 	"github.com/rabbitmq/amqp091-go"
 )
 
@@ -144,18 +144,9 @@ func (r *MQConn) reconnectLoop(ctx context.Context) {
 func (r *MQConn) reconnect() error {
 	rabbitMQURL := ""
 	if r.isDocker {
-
 		rabbitMQURL = "amqp://" + RABBITMQ_USERNAME + ":" + RABBITMQ_PASSWORD + "@" + RABBITMQ_DOMAIN + ":" + RABBITMQ_PORT + "/"
-
-		fmt.Println("Setting RabbitMQ URL for Docker...")
-		fmt.Println(rabbitMQURL)
-
 	} else {
-
 		rabbitMQURL = "amqp://" + RABBITMQ_USERNAME + ":" + RABBITMQ_PASSWORD + "@" + RABBITMQ_DOMAIN + ":" + RABBITMQ_PORT + "/"
-
-		fmt.Println("Setting RabbitMQ URL for local...")
-		fmt.Println(rabbitMQURL)
 	}
 
 	conn, err := amqp091.Dial(rabbitMQURL)

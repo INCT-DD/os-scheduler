@@ -3,12 +3,12 @@ package main
 import (
 	"context"
 
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/config"
-	connects "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/connects"
-	mongosdk "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/mongo"
-	rabbitMQ "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/rabbitmq/v1"
-	workerconfig "github.com/jeffotoni/INCT-DD/os-scheduler/worker/config"
-	schedulerprocess "github.com/jeffotoni/INCT-DD/os-scheduler/worker/scheduler.process"
+	"github.com/jeffotoni/goscheduler/sdk/config"
+	connects "github.com/jeffotoni/goscheduler/sdk/connects"
+	mongosdk "github.com/jeffotoni/goscheduler/sdk/mongo"
+	rabbitMQ "github.com/jeffotoni/goscheduler/sdk/rabbitmq/v1"
+	workerconfig "github.com/jeffotoni/goscheduler/worker/config"
+	schedulerprocess "github.com/jeffotoni/goscheduler/worker/scheduler.process"
 	"github.com/jeffotoni/quick"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -41,9 +41,13 @@ func main() {
 	rmqC := rabbitMQ.New(config.GLOGS_WRITE_STDOUT, config.ENVIRONMENT_IS_DOCKER)
 	go rmqC.ConnectWithRetry(ctx)
 
+	rmqP := rabbitMQ.New(config.GLOGS_WRITE_STDOUT, config.ENVIRONMENT_IS_DOCKER)
+	go rmqP.ConnectWithRetry(ctx)
+
 	sConn := &connects.HConn{
 		MongoCg:   mcg,
 		RabbitMQC: rmqC,
+		RabbitMQP: rmqP,
 	}
 
 	orderHandler := &schedulerprocess.OrderConsumer{
@@ -54,8 +58,9 @@ func main() {
 	go rmqC.Consumer(ctx, config.RABBITMQ_QUEUE_NAME, config.RABBITMQ_CONSUMER_TAG, workers, orderHandler)
 
 	q.Get("/v1/worker/ping", func(c *quick.Ctx) error {
-		return c.Status(200).JSON(quick.M{
-			"pong": "worker",
+		c.Set("Content-Type", "application/json")
+		return c.Status(quick.StatusOK).JSON(quick.M{
+			"pong": "🏓 worker",
 		})
 	})
 

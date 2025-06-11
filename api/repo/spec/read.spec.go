@@ -6,10 +6,10 @@ import (
 	"errors"
 	"time"
 
-	mspec "github.com/jeffotoni/INCT-DD/os-scheduler/api/models/spec"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/fmts"
-	mongoconn "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/mongo/conn"
-	redis "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/redis/v2"
+	mspec "github.com/jeffotoni/goscheduler/api/models/spec"
+	"github.com/jeffotoni/goscheduler/sdk/fmts"
+	mongoconn "github.com/jeffotoni/goscheduler/sdk/mongo/conn"
+	redis "github.com/jeffotoni/goscheduler/sdk/redis/v2"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -23,7 +23,7 @@ func ReadSpec(ctx context.Context, mongoMain *mongo.Database, rd *redis.RedisCon
 		return nil, err
 	}
 
-	redisKey := fmts.Concat("spec_get_one_", in.TraceID)
+	redisKey := fmts.Concat("spec_get_one_", in.TraceID, "_", in.ShouldReturnSpec)
 	if resJson, err := rd.Get(redisKey); err == nil {
 
 		if len(resJson) > 0 {
@@ -52,6 +52,17 @@ func ReadSpec(ctx context.Context, mongoMain *mongo.Database, rd *redis.RedisCon
 		}
 
 		out = &sp
+		if !in.ShouldReturnSpec {
+			out = &mspec.GetOneSpecOut{
+				TraceID:   sp.TraceID,
+				CreatedAt: sp.CreatedAt,
+				UpdatedAt: sp.UpdatedAt,
+				Name:      sp.Name,
+				Method:    sp.Method,
+				Headers:   sp.Headers,
+				Status:    sp.Status,
+			}
+		}
 
 		bRes, err := json.Marshal(&out)
 		if err != nil {

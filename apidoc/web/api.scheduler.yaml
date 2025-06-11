@@ -5,11 +5,14 @@ info:
   contact: {}
 servers:
   - url: http://localhost:8080
+  - url: http://localhost:8082
+  - url: http://localhost:8081
 paths:
   /v1/api/scheduler/process:
     post:
       tags:
-        - API / Scheduler
+        - API
+        - Scheduler
       summary: Create process
       description: Create process
       operationId: createProcess
@@ -19,30 +22,115 @@ paths:
             schema:
               type: object
               properties:
-                key1:
+                category:
                   type: string
-                  example: val1
-                key2:
+                  example: Science & Technology
+                channel:
                   type: string
-                  example: key2
+                  example: Technology Explained
+                channelCount:
+                  type: number
+                  example: 5
+                channelID:
+                  type: string
+                  example: UCBJycsmduvYEL83R_U4JriQ
+                country:
+                  type: number
+                  example: 14
+                endDate:
+                  type: string
+                  example: '2023-12-31'
+                endDuration:
+                  type: number
+                  example: 600
+                excludeCategory:
+                  type: string
+                  example: Music,Gaming
+                lang:
+                  type: string
+                  example: en
+                license:
+                  type: number
+                  example: 2
+                maxLikes:
+                  type: number
+                  example: 2000
+                maxViews:
+                  type: number
+                  example: 50000
+                minLikes:
+                  type: number
+                  example: 100
+                minViews:
+                  type: number
+                  example: 5000
+                page:
+                  type: number
+                  example: 2
+                query:
+                  type: string
+                  example: hello world
+                queryVideoID:
+                  type: string
+                  example: dQw4w9WgXcQ
+                searchManualSubs:
+                  type: number
+                  example: 1
+                service:
+                  type: string
+                  example: Filmot
+                startDate:
+                  type: string
+                  example: '2023-01-01'
+                startDuration:
+                  type: number
+                  example: 300
+                title:
+                  type: string
+                  example: Tutorial
             examples:
               Create process:
                 value:
-                  key1: val1
-                  key2: key2
+                  category: Science & Technology
+                  channel: Technology Explained
+                  channelCount: 5
+                  channelID: UCBJycsmduvYEL83R_U4JriQ
+                  country: 14
+                  endDate: '2023-12-31'
+                  endDuration: 600
+                  excludeCategory: Music,Gaming
+                  lang: en
+                  license: 2
+                  maxLikes: 2000
+                  maxViews: 50000
+                  minLikes: 100
+                  minViews: 5000
+                  page: 2
+                  query: hello world
+                  queryVideoID: dQw4w9WgXcQ
+                  searchManualSubs: 1
+                  service: Filmot
+                  startDate: '2023-01-01'
+                  startDuration: 300
+                  title: Tutorial
       responses:
         '200':
           description: ''
+      security:
+        - basicAuth: []
   /v1/api/scheduler/process/{id}:
     get:
       tags:
-        - API / Scheduler
+        - API
+        - Scheduler
       summary: Read process (get one)
       description: Read process (get one)
       operationId: readProcessGetOne
       responses:
         '200':
           description: ''
+      security:
+        - basicAuth: []
     parameters:
       - name: id
         in: path
@@ -53,13 +141,16 @@ paths:
   /v1/api/scheduler/process/{id}/status:
     get:
       tags:
-        - API / Scheduler
+        - API
+        - Scheduler
       summary: Status process
       description: Status process
       operationId: statusProcess
       responses:
         '200':
           description: ''
+      security:
+        - basicAuth: []
     parameters:
       - name: id
         in: path
@@ -70,7 +161,8 @@ paths:
   /v1/api/spec:
     post:
       tags:
-        - API / Spec
+        - API
+        - Spec
       summary: Create spec
       description: Create spec
       operationId: createSpec
@@ -80,37 +172,64 @@ paths:
             schema:
               type: object
               properties:
-                password:
+                headers:
+                  type: object
+                  properties:
+                    x-rapidapi-host:
+                      type: string
+                      example: filmot-tube-metadata-archive.p.rapidapi.com
+                    x-rapidapi-key:
+                      type: string
+                      example: THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB
+                method:
                   type: string
-                  example: 5wDBqSQRb6Ujm1JezXMvwjBHaqJO1RBs
-                token:
+                  example: GET
+                name:
                   type: string
-                  example: 8710aeb6-0ded-48e9-80d6-8e55ffd4d6bc
-                username:
+                  example: Filmot
+                spec:
                   type: string
-                  example: spec001
+                  example: >-
+                    b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K
             examples:
               Create spec:
                 value:
-                  password: 5wDBqSQRb6Ujm1JezXMvwjBHaqJO1RBs
-                  token: 8710aeb6-0ded-48e9-80d6-8e55ffd4d6bc
-                  username: spec001
+                  headers:
+                    x-rapidapi-host: filmot-tube-metadata-archive.p.rapidapi.com
+                    x-rapidapi-key: THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB
+                  method: GET
+                  name: Filmot
+                  spec: >-
+                    b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K
       responses:
         '200':
           description: ''
+      security:
+        - basicAuth: []
   /v1/api/spec/{id}:
     get:
       tags:
-        - API / Spec
+        - API
+        - Spec
       summary: Read spec (get one)
       description: Read spec (get one)
       operationId: readSpecGetOne
+      parameters:
+        - name: spec
+          in: query
+          schema:
+            type: string
+            example: 'true'
+          description: 'Whether to return field ''spec'' in the response. (Default: false)'
       responses:
         '200':
           description: ''
+      security:
+        - basicAuth: []
     put:
       tags:
-        - API / Spec
+        - API
+        - Spec
       summary: Update spec
       description: Update spec
       operationId: updateSpec
@@ -120,33 +239,72 @@ paths:
             schema:
               type: object
               properties:
-                password:
+                headers:
+                  type: object
+                  properties:
+                    x-rapidapi-host:
+                      type: string
+                      example: filmot-tube-metadata-archive.p.rapidapi.com
+                    x-rapidapi-key:
+                      type: string
+                      example: THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB
+                method:
                   type: string
-                  example: 5wDBqSQRb6Ujm1JezXMvwjBHaqJO1RBs
-                token:
+                  example: GET
+                name:
                   type: string
-                  example: 8710aeb6-0ded-48e9-80d6-8e55ffd4d6bc
-                username:
+                  example: Filmot
+                spec:
                   type: string
-                  example: spec002
+                  example: >-
+                    b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K
             examples:
               Update spec:
                 value:
-                  password: 5wDBqSQRb6Ujm1JezXMvwjBHaqJO1RBs
-                  token: 8710aeb6-0ded-48e9-80d6-8e55ffd4d6bc
-                  username: spec002
+                  headers:
+                    x-rapidapi-host: filmot-tube-metadata-archive.p.rapidapi.com
+                    x-rapidapi-key: THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB
+                  method: GET
+                  name: Filmot
+                  spec: >-
+                    b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K
       responses:
         '200':
           description: ''
+      security:
+        - basicAuth: []
     delete:
       tags:
-        - API / Spec
+        - API
+        - Spec
       summary: Delete spec
       description: Delete spec
       operationId: deleteSpec
       responses:
         '200':
           description: ''
+      security:
+        - basicAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          example: ''
+  /v1/api/spec/{id}/status:
+    get:
+      tags:
+        - API
+        - Spec
+      summary: Status spec
+      description: Status spec
+      operationId: statusSpec
+      responses:
+        '200':
+          description: ''
+      security:
+        - basicAuth: []
     parameters:
       - name: id
         in: path
@@ -157,13 +315,16 @@ paths:
   /v1/api/spec/{offset}/{limit}:
     get:
       tags:
-        - API / Spec
+        - API
+        - Spec
       summary: List specs (get all)
       description: List specs (get all)
       operationId: listSpecsGetAll
       responses:
         '200':
           description: ''
+      security:
+        - basicAuth: []
     parameters:
       - name: offset
         in: path
@@ -177,21 +338,50 @@ paths:
         schema:
           type: string
           example: '100'
-  /v1/api/scheduler/ping:
+  /v1/api/ping:
     get:
-      summary: Ping
-      description: Ping
-      operationId: ping
+      tags:
+        - API
+      summary: API / Ping
+      description: API / Ping
+      operationId: apiPing
       responses:
         '200':
           description: ''
+      security:
+        - {}
+  /v1/apidoc/ping:
+    get:
+      tags:
+        - API Doc
+      summary: API Doc / Ping
+      description: API Doc / Ping
+      operationId: apiDocPing
+      responses:
+        '200':
+          description: ''
+      security:
+        - {}
+  /v1/worker/ping:
+    get:
+      tags:
+        - Worker
+      summary: Worker / Ping
+      description: Worker / Ping
+      operationId: workerPing
+      responses:
+        '200':
+          description: ''
+      security:
+        - {}
 components:
   securitySchemes:
     basicAuth:
       type: http
       scheme: basic
-security:
-  - basicAuth: []
 tags:
-  - name: API / Scheduler
-  - name: API / Spec
+  - name: API
+  - name: Scheduler
+  - name: Spec
+  - name: API Doc
+  - name: Worker

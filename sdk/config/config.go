@@ -1,6 +1,6 @@
 package config
 
-import "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/env"
+import "github.com/jeffotoni/goscheduler/sdk/env"
 
 var (
 	MAIN_MONGO_SERVER     = env.GetString("MAIN_MONGO_SERVER", "mongodb")
@@ -45,4 +45,6 @@ var (
 	APIDOC_PORT = env.GetString("APIDOC_PORT", "0.0.0.0:8082")
 
 	ENVIRONMENT_IS_DOCKER = env.GetBool("ENVIRONMENT_IS_DOCKER", false)
+
+	PYTHON_VERSION = env.GetString("PYTHON_VERSION", "python")
 )

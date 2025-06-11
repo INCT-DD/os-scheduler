@@ -5,10 +5,9 @@ import (
 	"errors"
 	"time"
 
-	mspec "github.com/jeffotoni/INCT-DD/os-scheduler/api/models/spec"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/crypt"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/fmts"
-	mongoconn "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/mongo/conn"
+	mspec "github.com/jeffotoni/goscheduler/api/models/spec"
+	"github.com/jeffotoni/goscheduler/sdk/fmts"
+	mongoconn "github.com/jeffotoni/goscheduler/sdk/mongo/conn"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -23,22 +22,33 @@ func UpdateSpec(ctx context.Context, mongoMain *mongo.Database, in mspec.UpdateS
 	var setFields bson.D
 	setFields = append(setFields, bson.E{"updated_at", time.Now()})
 
-	if in.Password != nil {
-		passwordCrypt, err := crypt.Encrypt(*in.Password)
+	if in.Name != nil {
+		err := checkSpecExistsUpdate(ctx, mongoMain, in)
 		if err != nil {
-			return errors.New(fmts.ConcatStr("unable to update password crypt - ", err.Error()))
+			return err
 		}
-		passwordCrypt = crypt.Encode64String(passwordCrypt)
 
-		setFields = append(setFields, bson.E{"password", passwordCrypt})
+		setFields = append(setFields, bson.E{"name", *in.Name})
 	}
 
-	if in.Username != nil {
-		setFields = append(setFields, bson.E{"username", *in.Username})
+	if in.Method != nil {
+		setFields = append(setFields, bson.E{"method", *in.Method})
 	}
 
-	if in.Token != nil {
-		setFields = append(setFields, bson.E{"token", *in.Token})
+	if in.Headers != nil {
+		setFields = append(setFields, bson.E{"headers", *in.Headers})
+	}
+
+	if in.Spec != nil {
+		setFields = append(setFields, bson.E{"spec", *in.Spec})
+
+		specStatus, err := mspec.GetSpecStatus(mspec.SPEC_STATUS_WAITING)
+		if err != nil {
+			return err
+		}
+
+		// Change status because when spec is updated it will be sent to worker
+		setFields = append(setFields, bson.E{"status", specStatus})
 	}
 
 	_, err := c.UpdateOne(
@@ -51,4 +61,23 @@ func UpdateSpec(ctx context.Context, mongoMain *mongo.Database, in mspec.UpdateS
 		return errors.New(fmts.ConcatStr("unable to update existing spec by trace ID: ", in.TraceID, " - ", err.Error()))
 	}
 	return nil
+}
+
+func checkSpecExistsUpdate(ctx context.Context, mongoMain *mongo.Database, in mspec.UpdateSpecIn) (err error) {
+	c := mongoMain.Collection(mspec.SPEC_MONGO_DB_COLLECTION)
+
+	countName, err := c.CountDocuments(ctx, bson.D{
+		{"name", in.Name},
+		bson.E{
+			"trace_id", bson.M{"$ne": in.TraceID},
+		},
+	})
+	if err != nil {
+		return errors.New(fmts.ConcatStr("unable to check if name already exists in other spec - ", err.Error()))
+	}
+
+	if countName > 0 {
+		return errors.New("this name already exists in other spec")
+	}
+	return
 }

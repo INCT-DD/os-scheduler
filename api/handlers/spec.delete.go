@@ -1,12 +1,12 @@
 package handlers
 
 import (
-	mspec "github.com/jeffotoni/INCT-DD/os-scheduler/api/models/spec"
-	rspec "github.com/jeffotoni/INCT-DD/os-scheduler/api/repo/spec"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/config"
-	mErrors "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/errors"
-	z "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/glogs"
-	mw "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/middleware"
+	mspec "github.com/jeffotoni/goscheduler/api/models/spec"
+	rspec "github.com/jeffotoni/goscheduler/api/repo/spec"
+	"github.com/jeffotoni/goscheduler/sdk/config"
+	mErrors "github.com/jeffotoni/goscheduler/sdk/errors"
+	z "github.com/jeffotoni/goscheduler/sdk/glogs"
+	mw "github.com/jeffotoni/goscheduler/sdk/middleware"
 	"github.com/jeffotoni/quick"
 )
 

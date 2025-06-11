@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/config"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/connects"
-	mongosdk "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/mongo"
-	mongoconn "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/mongo/conn"
+	"github.com/jeffotoni/goscheduler/sdk/config"
+	"github.com/jeffotoni/goscheduler/sdk/connects"
+	mongosdk "github.com/jeffotoni/goscheduler/sdk/mongo"
+	mongoconn "github.com/jeffotoni/goscheduler/sdk/mongo/conn"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )

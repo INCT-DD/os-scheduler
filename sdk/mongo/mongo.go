@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	connects "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/connects"
+	connects "github.com/jeffotoni/goscheduler/sdk/connects"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
@@ -123,25 +123,15 @@ func (m *MongoDB) ConnectWithRetry(ctx context.Context, mcg *connects.MongoConnG
 
 			url := ""
 			if m.config.IsDocker {
-
 				url = fmt.Sprintf(
 					"%s://%s:%s@%s/%s?%s",
 					m.config.Srv, m.config.User, m.config.Pass, m.config.Host, m.config.DbName, m.config.Options,
 				)
-
-				fmt.Println("Setting MongoDB URL for Docker...")
-				fmt.Println(url)
-
 			} else {
-
 				url = fmt.Sprintf(
 					"%s://%s:%s@%s/%s?%s",
 					m.config.Srv, m.config.User, m.config.Pass, m.config.Host, m.config.DbName, m.config.Options,
 				)
-
-				fmt.Println("Setting MongoDB URL for local...")
-				fmt.Println(url)
-
 			}
 
 			clientOptions := options.Client().

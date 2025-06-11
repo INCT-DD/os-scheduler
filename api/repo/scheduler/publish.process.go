@@ -5,10 +5,11 @@ import (
 	"encoding/json"
 	"time"
 
-	mscheduler "github.com/jeffotoni/INCT-DD/os-scheduler/api/models/scheduler"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/config"
-	z "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/glogs"
-	rabbitMQ "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/rabbitmq/v1"
+	mscheduler "github.com/jeffotoni/goscheduler/api/models/scheduler"
+	"github.com/jeffotoni/goscheduler/sdk/config"
+	z "github.com/jeffotoni/goscheduler/sdk/glogs"
+	rabbitMQ "github.com/jeffotoni/goscheduler/sdk/rabbitmq/v1"
+	mqueue "github.com/jeffotoni/goscheduler/worker/models"
 	"github.com/jeffotoni/quick/glog"
 )
 
@@ -23,8 +24,8 @@ func PublishProcess(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, data *
 
 	sp := mscheduler.SchedulerProcess{
 		TraceID:   glog.GetCtx(ctx, config.API_HEADER_TRACE_ID_KEY),
+		Type:      mqueue.QUEUE_MSG_TYPE_SCHEDULER_PROCESS,
 		Timestamp: time.Now(),
-		Data:      *data,
 	}
 
 	spB, err := json.Marshal(&sp)

@@ -3,8 +3,8 @@ package handlers
 import (
 	"time"
 
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/config"
-	connects "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/connects"
+	"github.com/jeffotoni/goscheduler/sdk/config"
+	connects "github.com/jeffotoni/goscheduler/sdk/connects"
 	"github.com/jeffotoni/quick"
 	"github.com/jeffotoni/quick/middleware/basicauth"
 	"github.com/jeffotoni/quick/middleware/compress"
@@ -41,6 +41,7 @@ func AllRoutes(q *quick.Quick, hconn *connects.HConn) {
 	gsche.Post("/process", h.SchedulerProcessPost)
 	gsche.Get("/process/:id", h.SchedulerProcessGet)
 	gsche.Get("/process/:id/status", h.SchedulerProcessStatusGet)
+	gsche.Get("/process/:id/response", h.SchedulerProcessResponseGet)
 
 	//////// group spec
 	gspec := q.Group("/v1/api/spec")
@@ -58,6 +59,7 @@ func AllRoutes(q *quick.Quick, hconn *connects.HConn) {
 
 	gspec.Post("/", h.SpecCreate)
 	gspec.Get("/:id", h.SpecGetOne)
+	gspec.Get("/:id/status", h.SpecStatusGet)
 	gspec.Put("/:id", h.SpecUpdate)
 	gspec.Delete("/:id", h.SpecDelete)
 	gspec.Get("/:offset/:limit", h.SpecGetAll)

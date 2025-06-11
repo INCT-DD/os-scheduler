@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"sync"
 
-	rabbitMQ "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/rabbitmq/v1"
-	redis "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/redis/v2"
+	rabbitMQ "github.com/jeffotoni/goscheduler/sdk/rabbitmq/v1"
+	redis "github.com/jeffotoni/goscheduler/sdk/redis/v2"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 

@@ -3,51 +3,112 @@ package spec
 import (
 	"errors"
 	"time"
+
+	"github.com/jeffotoni/goscheduler/sdk/fmts"
 )
 
 var (
 	SPEC_MONGO_DB_COLLECTION     = "spec"
 	SPEC_DEL_MONGO_DB_COLLECTION = "spec_del"
+
+	// The request has been created. It is waiting to be processed.
+	SPEC_STATUS_WAITING = "WAITING"
+
+	// The request is being processed.
+	SPEC_STATUS_IN_PROGRESS = "IN_PROGRESS"
+
+	// The request has been processed and is now ready to be tested.
+	SPEC_STATUS_READY = "READY"
+
+	// The request has been tested and the process has been completed successfully.
+	SPEC_STATUS_SUCCESS = "SUCCESS"
+
+	// The request has been tested and there was one or more errors.
+	SPEC_STATUS_ERROR = "ERROR"
+
+	SPEC_STATUS_STEP_API        = "Received in the API"
+	SPEC_STATUS_STEP_WORKER     = "Received in the worker"
+	SPEC_STATUS_STEP_QUERY_YAML = "Generated query YAML"
+	SPEC_STATUS_STEP_CLIENT     = "Generated client"
 )
 
+var specStatusMap map[string]SpecStatus = map[string]SpecStatus{
+	SPEC_STATUS_WAITING: {
+		Status:  SPEC_STATUS_WAITING,
+		Message: "The spec has been created and it is now waiting to be processed.",
+		Step:    []string{SPEC_STATUS_STEP_API},
+	},
+	SPEC_STATUS_IN_PROGRESS: {
+		Status:  SPEC_STATUS_IN_PROGRESS,
+		Message: "The spec is being processed.",
+		Step:    []string{SPEC_STATUS_STEP_API, SPEC_STATUS_STEP_WORKER},
+	},
+	SPEC_STATUS_READY: {
+		Status:  SPEC_STATUS_READY,
+		Message: "The spec has been processed and is now ready to be tested.",
+		Step:    []string{SPEC_STATUS_STEP_API, SPEC_STATUS_STEP_WORKER, SPEC_STATUS_STEP_QUERY_YAML},
+	},
+	SPEC_STATUS_SUCCESS: {
+		Status:  SPEC_STATUS_SUCCESS,
+		Message: "The spec has been completed successfully.",
+		Step:    []string{SPEC_STATUS_STEP_API, SPEC_STATUS_STEP_WORKER, SPEC_STATUS_STEP_QUERY_YAML, SPEC_STATUS_STEP_CLIENT},
+	},
+	SPEC_STATUS_ERROR: {
+		Status:  SPEC_STATUS_ERROR,
+		Message: "The spec has one or more errors.",
+		Step:    []string{SPEC_STATUS_STEP_API, SPEC_STATUS_STEP_WORKER, SPEC_STATUS_STEP_QUERY_YAML},
+	},
+}
+
+func GetSpecStatus(status string) (v SpecStatus, err error) {
+	v, ok := specStatusMap[status]
+	if !ok {
+		err = errors.New(fmts.ConcatStr("Invalid status for spec: ", status))
+		return
+	}
+	return
+}
+
 type CreateSpecReq struct {
-	Username *string `json:"username"`
-	Password *string `json:"password"`
-	Token    *string `json:"token"`
+	Name    *string            `json:"name"`
+	Method  *string            `json:"method"`
+	Headers *map[string]string `json:"headers"`
+	Spec    *string            `json:"spec"`
 }
 
 func (v *CreateSpecReq) Validate() error {
-	if v.Username == nil {
-		return errors.New("field 'username' is required")
+	if v.Name == nil {
+		return errors.New("field 'name' is required")
 	}
 
-	if len(*v.Username) == 0 {
-		return errors.New("field 'username' must not be empty")
+	if len(*v.Name) == 0 {
+		return errors.New("field 'name' must not be empty")
 	}
 
-	if v.Password == nil {
-		return errors.New("field 'password' is required")
+	if v.Method == nil {
+		return errors.New("field 'method' is required")
 	}
 
-	if len(*v.Password) == 0 {
-		return errors.New("field 'password' must not be empty")
+	if len(*v.Method) == 0 {
+		return errors.New("field 'method' must not be empty")
 	}
 
-	if v.Token == nil {
-		return errors.New("field 'token' is required")
+	if v.Spec == nil {
+		return errors.New("field 'spec' is required")
 	}
 
-	if len(*v.Token) == 0 {
-		return errors.New("field 'token' must not be empty")
+	if len(*v.Spec) == 0 {
+		return errors.New("field 'spec' must not be empty")
 	}
 	return nil
 }
 
 type CreateSpecIn struct {
-	TraceID  string
-	Username string
-	Password string
-	Token    string
+	TraceID string
+	Name    string
+	Method  string
+	Spec    string
+	Headers *map[string]string
 }
 
 type CreateSpecOut struct {
@@ -57,31 +118,32 @@ type CreateSpecOut struct {
 type UpdateSpecReq CreateSpecReq
 
 func (v *UpdateSpecReq) Validate() error {
-	if v.Username != nil {
-		if len(*v.Username) == 0 {
-			return errors.New("field 'username' must not be empty")
+	if v.Name != nil {
+		if len(*v.Name) == 0 {
+			return errors.New("field 'name' must not be empty")
 		}
 	}
 
-	if v.Password != nil {
-		if len(*v.Password) == 0 {
-			return errors.New("field 'password' must not be empty")
+	if v.Method != nil {
+		if len(*v.Method) == 0 {
+			return errors.New("field 'method' must not be empty")
 		}
 	}
 
-	if v.Token != nil {
-		if len(*v.Token) == 0 {
-			return errors.New("field 'token' must not be empty")
+	if v.Spec != nil {
+		if len(*v.Spec) == 0 {
+			return errors.New("field 'spec' must not be empty")
 		}
 	}
 	return nil
 }
 
 type UpdateSpecIn struct {
-	TraceID  string
-	Username *string
-	Password *string
-	Token    *string
+	TraceID string
+	Name    *string
+	Method  *string
+	Spec    *string
+	Headers *map[string]string
 }
 
 type DeleteSpecIn struct {
@@ -89,13 +151,32 @@ type DeleteSpecIn struct {
 }
 
 type SpecDB struct {
-	UUID      string    `json:"uuid" bson:"_id"`
-	TraceID   string    `json:"trace_id" bson:"trace_id"`
-	CreatedAt time.Time `json:"created_at" bson:"created_at"`
-	UpdatedAt time.Time `json:"updated_at,omitempty" bson:"updated_at,omitempty"`
-	Username  string    `json:"username" bson:"username"`
-	Password  string    `json:"password" bson:"password"`
-	Token     string    `json:"token" bson:"token"`
+	UUID      string            `json:"uuid" bson:"_id"`
+	TraceID   string            `json:"trace_id" bson:"trace_id"`
+	CreatedAt time.Time         `json:"created_at" bson:"created_at"`
+	UpdatedAt time.Time         `json:"updated_at,omitempty" bson:"updated_at,omitempty"`
+	Name      string            `json:"name" bson:"name"`
+	Method    string            `json:"method" bson:"method"`
+	Status    SpecStatus        `json:"status" bson:"status"`
+	Spec      string            `json:"spec" bson:"spec"`
+	Headers   map[string]string `json:"headers" bson:"headers"`
+	Client    ClientSpec        `json:"client" bson:"client"`
+}
+
+type ClientSpec struct {
+	Endpoints map[string][]EndpointParams `json:"endpoints,omitempty" bson:"endpoints,omitempty"`
+	Headers   []string                    `json:"headers,omitempty" bson:"headers,omitempty"`
+	Servers   []string                    `json:"servers,omitempty" bson:"servers,omitempty"`
+	URL       string                      `json:"url,omitempty" bson:"url,omitempty"`
+}
+
+type EndpointParams struct {
+	Default  interface{}   `json:"default" bson:"default"`
+	Enum     []interface{} `json:"enum" bson:"enum"`
+	Name     string        `json:"name" bson:"name"`
+	In       string        `json:"in" bson:"in"`
+	Type     string        `json:"type" bson:"type"`
+	Required bool          `json:"required" bson:"required"`
 }
 
 type SpecDBDel struct {
@@ -106,16 +187,20 @@ type SpecDBDel struct {
 }
 
 type GetOneSpecIn struct {
-	TraceID string
+	TraceID          string
+	ShouldReturnSpec bool
 }
 
-// Public fields of struct SpecDB (removes UUID, password)
+// Public fields of struct SpecDB (removes UUID)
 type GetOneSpecOut struct {
-	TraceID   string    `json:"trace_id" bson:"trace_id"`
-	CreatedAt time.Time `json:"created_at" bson:"created_at"`
-	UpdatedAt time.Time `json:"updated_at" bson:"updated_at"`
-	Username  string    `json:"username" bson:"username"`
-	Token     string    `json:"token" bson:"token"`
+	TraceID   string            `json:"trace_id" bson:"trace_id"`
+	CreatedAt time.Time         `json:"created_at" bson:"created_at"`
+	UpdatedAt time.Time         `json:"updated_at" bson:"updated_at"`
+	Name      string            `json:"name" bson:"name"`
+	Method    string            `json:"method" bson:"method"`
+	Status    SpecStatus        `json:"status" bson:"status"`
+	Spec      string            `json:"spec,omitempty" bson:"spec,omitempty"`
+	Headers   map[string]string `json:"headers,omitempty" bson:"headers,omitempty"`
 }
 
 type GetAllSpecIn struct {
@@ -126,4 +211,25 @@ type GetAllSpecIn struct {
 type GetAllSpecOut struct {
 	Count   int64           `json:"count"`
 	Results []GetOneSpecOut `json:"results"`
+}
+
+type GetSpecStatusIn struct {
+	TraceID string
+}
+
+type SpecStatus struct {
+	Status  string   `json:"status" bson:"status"`
+	Message string   `json:"message" bson:"message"`
+	Error   string   `json:"error,omitempty" bson:"error,omitempty"`
+	Step    []string `json:"step" bson:"step"`
+}
+
+type QueueMsg struct {
+	TraceID   string    `json:"trace_id"`
+	Type      string    `json:"type"`
+	Timestamp time.Time `json:"timestamp"`
+}
+
+type QueueMsgSpecData struct {
+	TraceID string `json:"trace_id"`
 }

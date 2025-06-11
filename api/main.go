@@ -3,13 +3,13 @@ package main
 import (
 	"context"
 
-	apiconfig "github.com/jeffotoni/INCT-DD/os-scheduler/api/config"
-	route "github.com/jeffotoni/INCT-DD/os-scheduler/api/handlers"
-	"github.com/jeffotoni/INCT-DD/os-scheduler/sdk/config"
-	connects "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/connects"
-	mongosdk "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/mongo"
-	rabbitMQ "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/rabbitmq/v1"
-	redis "github.com/jeffotoni/INCT-DD/os-scheduler/sdk/redis/v2"
+	apiconfig "github.com/jeffotoni/goscheduler/api/config"
+	route "github.com/jeffotoni/goscheduler/api/handlers"
+	"github.com/jeffotoni/goscheduler/sdk/config"
+	connects "github.com/jeffotoni/goscheduler/sdk/connects"
+	mongosdk "github.com/jeffotoni/goscheduler/sdk/mongo"
+	rabbitMQ "github.com/jeffotoni/goscheduler/sdk/rabbitmq/v1"
+	redis "github.com/jeffotoni/goscheduler/sdk/redis/v2"
 	"github.com/jeffotoni/quick"
 	"go.mongodb.org/mongo-driver/mongo"
 )
