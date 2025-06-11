@@ -2,7 +2,7 @@ FROM golang:1.24 AS builder
 
 WORKDIR /app
 
-COPY ../../ ./
+COPY . .
 
 WORKDIR /app/apidoc
 
@@ -17,5 +17,10 @@ ENV TZ=America/Sao_Paulo
 ENV GODEBUG=madvdontneed=1
 COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --from=builder /go/bin/apidoc /apidoc
+
+COPY apidoc/web /app/web
+
+WORKDIR /app
+
 EXPOSE 8082
 ENTRYPOINT ["/apidoc"]

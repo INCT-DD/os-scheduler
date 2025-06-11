@@ -2,7 +2,7 @@ FROM golang:1.24 AS builder
 
 WORKDIR /app
 
-COPY ../../ ./
+COPY . .
 
 WORKDIR /app/api
 

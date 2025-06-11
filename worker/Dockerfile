@@ -5,7 +5,7 @@ FROM golang:1.24 AS builder
 WORKDIR /app
 
 # Copy all project files
-COPY ../../ ./
+COPY . .
 
 # Change to worker folder
 WORKDIR /app/worker
