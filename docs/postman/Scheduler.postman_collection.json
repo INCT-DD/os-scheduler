@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "0ffd8761-a99f-49c1-a667-b0fb630eb053",
+		"_postman_id": "a3906113-5124-4538-a845-31bda7f5d268",
 		"name": "Scheduler",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "29845479"
@@ -145,7 +145,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"name\": \"Filmot\",\n    \"method\": \"GET\",\n    \"headers\": {\n        \"x-rapidapi-host\": \"filmot-tube-metadata-archive.p.rapidapi.com\",\n        \"x-rapidapi-key\": \"THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB\"\n    },\n    \"spec\": \"b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K\"\n}",
+									"raw": "{\n    \"name\": \"Filmot\",\n    \"headers\": {\n        \"x-rapidapi-host\": \"filmot-tube-metadata-archive.p.rapidapi.com\",\n        \"x-rapidapi-key\": \"THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB\"\n    },\n    \"spec\": \"b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -234,7 +234,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"name\": \"Filmot\",\n    \"method\": \"GET\",\n    \"headers\": {\n        \"x-rapidapi-host\": \"filmot-tube-metadata-archive.p.rapidapi.com\",\n        \"x-rapidapi-key\": \"THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB\"\n    },\n    \"spec\": \"b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K\"\n}",
+									"raw": "{\n    \"name\": \"Filmot\",\n    \"headers\": {\n        \"x-rapidapi-host\": \"filmot-tube-metadata-archive.p.rapidapi.com\",\n        \"x-rapidapi-key\": \"THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB\"\n    },\n    \"spec\": \"b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"

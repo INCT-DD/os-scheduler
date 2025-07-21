@@ -178,39 +178,19 @@ func setStatusError(ctx context.Context, mongoMain *mongo.Database, traceID, sta
 func execCommand(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, schedulerProcess *mscheduler.SchedulerProcessDB, spec *mspec.SpecDB) (err error) {
 	if len(spec.Client.Endpoints) == 0 {
 		err = errors.New("spec client was not correctly configured, there are no endpoints")
-
-		z.Error(zl, z.LogData{
-			Msg: err.Error(),
-			OtherData: map[string]interface{}{
-				"scheduler_process_trace_id": schedulerProcess.TraceID,
-				"spec_trace_id":              spec.TraceID,
-				"trace_id":                   glog.GetCtx(ctx, config.API_HEADER_TRACE_ID_KEY),
-			},
-		})
 		return
 	}
 
 	if len(schedulerProcess.Endpoint) == 0 {
 		err = errors.New("endpoint is required and it was not sent in scheduler process")
-
-		z.Error(zl, z.LogData{
-			Msg: err.Error(),
-			OtherData: map[string]interface{}{
-				"scheduler_process_trace_id": schedulerProcess.TraceID,
-				"spec_trace_id":              spec.TraceID,
-				"trace_id":                   glog.GetCtx(ctx, config.API_HEADER_TRACE_ID_KEY),
-			},
-		})
 		return
 	}
 
 	data := map[string]interface{}{
 		"spec": map[string]interface{}{
-			"method":       spec.Method,
-			"headers_keys": spec.Headers,
-			"headers":      spec.Client.Headers,
-			"url":          spec.Client.URL,
-			"endpoints":    spec.Client.Endpoints,
+			"headers":   spec.Headers,
+			"url":       spec.Client.URL,
+			"endpoints": spec.Client.Endpoints,
 		},
 		"scheduler_process": map[string]interface{}{
 			"method":       schedulerProcess.Method,
@@ -227,56 +207,60 @@ func execCommand(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, scheduler
 		return
 	}
 
+	logData := make(map[string]interface{})
+	logData["trace_id"] = glog.GetCtx(ctx, config.API_HEADER_TRACE_ID_KEY)
+	logData["spec_trace_id"] = spec.TraceID
+	logData["scheduler_process_trace_id"] = schedulerProcess.TraceID
+
+	// cmd := exec.Command(
+	// 	config.PYTHON_VERSION,
+	// 	"python/exec_command.py",
+	// )
+
 	cmd := exec.Command(
-		config.PYTHON_VERSION,
-		"python/exec_command.py",
+		"go",
+		"run",
+		"main.go",
 	)
+
+	// cmd.Dir is required when executing command with Go
+	cmd.Dir = fmts.ConcatStr("client/", spec.Name)
 
 	cmd.Stdin = bytes.NewReader(dataB)
 
 	output, err := cmd.CombinedOutput()
 	if err != nil {
-		z.Error(zl, z.LogData{
-			Msg: err.Error(),
-			OtherData: map[string]interface{}{
-				"scheduler_process_trace_id": schedulerProcess.TraceID,
-				"spec_trace_id":              spec.TraceID,
-				"trace_id":                   glog.GetCtx(ctx, config.API_HEADER_TRACE_ID_KEY),
-				"log_error":                  string(output),
-			},
-		})
+		logData["log_error"] = string(output)
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
 
-		err = errors.New(fmts.ConcatStr("failed to execute the script: ", err.Error(), " - ", string(output)))
+		err = errors.New(fmts.ConcatStr("failed to execute the script: ", err.Error()))
 		return
 	}
 
 	var parsed interface{}
 	err = json.Unmarshal(output, &parsed)
 	if err != nil {
-		err = errors.New(fmts.ConcatStr("unable to unmarshal JSON: ", err.Error(), " - ", string(output)))
+		logData["log_error"] = string(output)
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
+
+		err = errors.New(fmts.ConcatStr("unable to unmarshal JSON: ", err.Error()))
 		return
 	}
 
-	go publishResponse(ctx, zl, rmqP, schedulerProcess.TraceID, parsed)
+	go publishResponse(zl, rmqP, schedulerProcess.TraceID, parsed)
 
 	return
 }
 
-func publishResponse(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, traceID string, data interface{}) {
+func publishResponse(zl z.Log, rmqP *rabbitMQ.MQConn, traceID string, data interface{}) {
 	if err := rmqP.CheckConn(); err != nil {
-		z.Error(zl, z.LogData{
-			Msg:       err.Error(),
-			OtherData: data,
-		})
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: data})
 		return
 	}
 
 	dataB, err := json.Marshal(&data)
 	if err != nil {
-		z.Error(zl, z.LogData{
-			Msg:       err.Error(),
-			OtherData: data,
-		})
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: data})
 		return
 	}
 
@@ -291,19 +275,13 @@ func publishResponse(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, trace
 
 	msgB, err := json.Marshal(&msg)
 	if err != nil {
-		z.Error(zl, z.LogData{
-			Msg:       err.Error(),
-			OtherData: data,
-		})
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: data})
 		return
 	}
 
 	err = rmqP.Publish(config.RABBITMQ_QUEUE_NAME, string(msgB))
 	if err != nil {
-		z.Error(zl, z.LogData{
-			Msg:       err.Error(),
-			OtherData: data,
-		})
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: data})
 		return
 	}
 }

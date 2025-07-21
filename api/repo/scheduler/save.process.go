@@ -11,6 +11,7 @@ import (
 	"github.com/jeffotoni/goscheduler/sdk/fmts"
 	z "github.com/jeffotoni/goscheduler/sdk/glogs"
 	mongoconn "github.com/jeffotoni/goscheduler/sdk/mongo/conn"
+	"github.com/jeffotoni/goscheduler/sdk/utils"
 	"github.com/jeffotoni/quick/glog"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -33,7 +34,7 @@ func SaveProcess(ctx context.Context, zl z.Log, mongoMain *mongo.Database, in ms
 	}
 
 	if in.Service != nil {
-		sp.Service = *in.Service
+		sp.Service = utils.SanitizeClientName(*in.Service)
 	}
 
 	if in.Method != nil {

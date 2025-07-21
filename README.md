@@ -43,6 +43,7 @@ goscheduler/
 │       └── v2/
 ├── worker/
 │   ├── config/
+│   ├── java/
 │   ├── models/
 │   ├── python/
 │   ├── scheduler.process/
@@ -697,12 +698,20 @@ Whether or not to save log to MongoDB. (Values `false`, `true`)
  │   WAITING   │───▶│ IN_PROGRESS │───▶│    ERROR    │
  │             │    │             │    │             │
  └─────────────┘    └─────────────┘    └─────────────┘
-                           │                  ▲
-                           │                  │
-                           ▼                  │
-                    ┌─────────────┐           │
-                    │             │           │
-                    │    READY    │───────────┘
+                           │                ▲  ▲
+                           │                │  │
+                           ▼                │  │
+                    ┌─────────────┐         │  │
+                    │             │         │  │
+                    │  READY SPEC │─────────┘  |
+                    │             │            |
+                    └─────────────┘            |
+                           │                   |
+                           │                   |
+                           ▼                   |
+                    ┌─────────────┐            │
+                    │             │            │
+                    │  READY CLI  │────────────┘
                     │             │
                     └─────────────┘
                            │
@@ -732,7 +741,7 @@ Overview of the worker service:
 | -- | -- | -- |
 | trace_id | string | Trace ID of the object of the action. |
 | timestamp | string | Date and time of when the message was sent. (Format: `2006-01-02T15:04:05.000Z`) |
-| type | string | Used to describe what function worker will execute. (Values: `SPEC`, `SCHEDULER_PROCESS` and `SCHEDULER_PROCESS_RESPONSE`) |
+| type | string | Used to describe what function worker will execute. (Values: `SPEC`, `SPEC_CLIENT_GENERATED`, `SCHEDULER_PROCESS` and `SCHEDULER_PROCESS_RESPONSE`) |
 | data | any | Used to send any data relevant to the message. This field is not required and should be used with caution to avoid sending large amounts of data to queue. |
 
 Example of JSON queue message:
@@ -750,9 +759,18 @@ Example of JSON queue message:
 **SPEC**: Handles spec created in the API.
 - Validates Trace ID and finds spec data in MongoDB
 - Updates status of spec for each stage
-- Generates `spec.yaml` file for the service unique name
+- Generates `client/<client_name>/spec.yaml` file for the service unique name
 - Executes `generate_client.py` script to get endpoint, headers and URL information
+- Generates the raw client code `client/<client_name>/go_client` files for the spec generated
+- Publishes to RabbitMQ queue and send spec to be generated and reviewed
 - Saves the script response in MongoDB and updates status accordingly
+
+**SPEC_CLIENT_GENERATED**: Handles spec code generation in the worker.
+- Validates Trace ID and finds spec data in MongoDB
+- Remove go.mod and go.sum files from the client code generated
+- Create necessary files to execute all endpoints in the spec
+- Execute `go mod init <client_name>` and `go mod tidy`
+- Updates spec status to make it available to use in scheduler process
 
 **SCHEDULER_PROCESS**: Handles scheduler process created in the API.
 - Validates Trace ID and finds scheduler process data in MongoDB

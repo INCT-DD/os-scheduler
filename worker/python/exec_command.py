@@ -51,7 +51,7 @@ def main():
         # print(json.dumps(response, indent=2))
 
         # Build endpoint URL path
-        path = api_url + endpoint
+        path = api_url + endpoint + query_string
 
         try:
             response = requests.get(path, headers=headers, params=query_params, timeout=30)

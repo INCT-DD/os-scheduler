@@ -8,6 +8,7 @@ import (
 	mspec "github.com/jeffotoni/goscheduler/api/models/spec"
 	"github.com/jeffotoni/goscheduler/sdk/fmts"
 	mongoconn "github.com/jeffotoni/goscheduler/sdk/mongo/conn"
+	"github.com/jeffotoni/goscheduler/sdk/utils"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -23,16 +24,12 @@ func UpdateSpec(ctx context.Context, mongoMain *mongo.Database, in mspec.UpdateS
 	setFields = append(setFields, bson.E{"updated_at", time.Now()})
 
 	if in.Name != nil {
-		err := checkSpecExistsUpdate(ctx, mongoMain, in)
+		err := checkSpecExistsUpdate(ctx, mongoMain, &in)
 		if err != nil {
 			return err
 		}
 
-		setFields = append(setFields, bson.E{"name", *in.Name})
-	}
-
-	if in.Method != nil {
-		setFields = append(setFields, bson.E{"method", *in.Method})
+		setFields = append(setFields, bson.E{"name", in.UniqueName})
 	}
 
 	if in.Headers != nil {
@@ -63,11 +60,13 @@ func UpdateSpec(ctx context.Context, mongoMain *mongo.Database, in mspec.UpdateS
 	return nil
 }
 
-func checkSpecExistsUpdate(ctx context.Context, mongoMain *mongo.Database, in mspec.UpdateSpecIn) (err error) {
+func checkSpecExistsUpdate(ctx context.Context, mongoMain *mongo.Database, in *mspec.UpdateSpecIn) (err error) {
 	c := mongoMain.Collection(mspec.SPEC_MONGO_DB_COLLECTION)
 
+	in.UniqueName = utils.SanitizeClientName(*in.Name)
+
 	countName, err := c.CountDocuments(ctx, bson.D{
-		{"name", in.Name},
+		{"name", in.UniqueName},
 		bson.E{
 			"trace_id", bson.M{"$ne": in.TraceID},
 		},

@@ -2,6 +2,7 @@ package spec
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/jeffotoni/goscheduler/sdk/fmts"
@@ -17,19 +18,23 @@ var (
 	// The request is being processed.
 	SPEC_STATUS_IN_PROGRESS = "IN_PROGRESS"
 
-	// The request has been processed and is now ready to be tested.
-	SPEC_STATUS_READY = "READY"
+	// The spec yaml file has been generated
+	SPEC_STATUS_READY_YAML = "READY_YAML"
 
-	// The request has been tested and the process has been completed successfully.
+	// The client code has been generated
+	SPEC_STATUS_READY_CLIENT = "READY_CLIENT"
+
+	// The spec has been tested and the process has been completed successfully.
 	SPEC_STATUS_SUCCESS = "SUCCESS"
 
 	// The request has been tested and there was one or more errors.
 	SPEC_STATUS_ERROR = "ERROR"
 
-	SPEC_STATUS_STEP_API        = "Received in the API"
-	SPEC_STATUS_STEP_WORKER     = "Received in the worker"
-	SPEC_STATUS_STEP_QUERY_YAML = "Generated query YAML"
-	SPEC_STATUS_STEP_CLIENT     = "Generated client"
+	SPEC_STATUS_STEP_API             = "Received in the API"
+	SPEC_STATUS_STEP_WORKER          = "Received in the worker"
+	SPEC_STATUS_STEP_QUERY_YAML      = "Spec YAML file generated"
+	SPEC_STATUS_STEP_CLIENT          = "Client code generated (not reviewed)"
+	SPEC_STATUS_STEP_CLIENT_REVIEWED = "Client code generated and reviewed"
 )
 
 var specStatusMap map[string]SpecStatus = map[string]SpecStatus{
@@ -43,15 +48,20 @@ var specStatusMap map[string]SpecStatus = map[string]SpecStatus{
 		Message: "The spec is being processed.",
 		Step:    []string{SPEC_STATUS_STEP_API, SPEC_STATUS_STEP_WORKER},
 	},
-	SPEC_STATUS_READY: {
-		Status:  SPEC_STATUS_READY,
-		Message: "The spec has been processed and is now ready to be tested.",
+	SPEC_STATUS_READY_YAML: {
+		Status:  SPEC_STATUS_READY_YAML,
+		Message: "The spec yaml configuration file has been generated.",
+		Step:    []string{SPEC_STATUS_STEP_API, SPEC_STATUS_STEP_WORKER, SPEC_STATUS_STEP_QUERY_YAML},
+	},
+	SPEC_STATUS_READY_CLIENT: {
+		Status:  SPEC_STATUS_READY_CLIENT,
+		Message: "The client code has been generated.",
 		Step:    []string{SPEC_STATUS_STEP_API, SPEC_STATUS_STEP_WORKER, SPEC_STATUS_STEP_QUERY_YAML},
 	},
 	SPEC_STATUS_SUCCESS: {
 		Status:  SPEC_STATUS_SUCCESS,
 		Message: "The spec has been completed successfully.",
-		Step:    []string{SPEC_STATUS_STEP_API, SPEC_STATUS_STEP_WORKER, SPEC_STATUS_STEP_QUERY_YAML, SPEC_STATUS_STEP_CLIENT},
+		Step:    []string{SPEC_STATUS_STEP_API, SPEC_STATUS_STEP_WORKER, SPEC_STATUS_STEP_QUERY_YAML, SPEC_STATUS_STEP_CLIENT, SPEC_STATUS_STEP_CLIENT_REVIEWED},
 	},
 	SPEC_STATUS_ERROR: {
 		Status:  SPEC_STATUS_ERROR,
@@ -71,7 +81,6 @@ func GetSpecStatus(status string) (v SpecStatus, err error) {
 
 type CreateSpecReq struct {
 	Name    *string            `json:"name"`
-	Method  *string            `json:"method"`
 	Headers *map[string]string `json:"headers"`
 	Spec    *string            `json:"spec"`
 }
@@ -79,36 +88,24 @@ type CreateSpecReq struct {
 func (v *CreateSpecReq) Validate() error {
 	if v.Name == nil {
 		return errors.New("field 'name' is required")
-	}
-
-	if len(*v.Name) == 0 {
+	} else if len(strings.Trim(*v.Name, " ")) == 0 {
 		return errors.New("field 'name' must not be empty")
-	}
-
-	if v.Method == nil {
-		return errors.New("field 'method' is required")
-	}
-
-	if len(*v.Method) == 0 {
-		return errors.New("field 'method' must not be empty")
 	}
 
 	if v.Spec == nil {
 		return errors.New("field 'spec' is required")
-	}
-
-	if len(*v.Spec) == 0 {
+	} else if len(*v.Spec) == 0 {
 		return errors.New("field 'spec' must not be empty")
 	}
 	return nil
 }
 
 type CreateSpecIn struct {
-	TraceID string
-	Name    string
-	Method  string
-	Spec    string
-	Headers *map[string]string
+	TraceID    string
+	Name       string
+	UniqueName string
+	Spec       string
+	Headers    *map[string]string
 }
 
 type CreateSpecOut struct {
@@ -119,14 +116,8 @@ type UpdateSpecReq CreateSpecReq
 
 func (v *UpdateSpecReq) Validate() error {
 	if v.Name != nil {
-		if len(*v.Name) == 0 {
+		if len(strings.Trim(*v.Name, " ")) == 0 {
 			return errors.New("field 'name' must not be empty")
-		}
-	}
-
-	if v.Method != nil {
-		if len(*v.Method) == 0 {
-			return errors.New("field 'method' must not be empty")
 		}
 	}
 
@@ -139,11 +130,11 @@ func (v *UpdateSpecReq) Validate() error {
 }
 
 type UpdateSpecIn struct {
-	TraceID string
-	Name    *string
-	Method  *string
-	Spec    *string
-	Headers *map[string]string
+	TraceID    string
+	UniqueName string
+	Name       *string
+	Spec       *string
+	Headers    *map[string]string
 }
 
 type DeleteSpecIn struct {
@@ -156,7 +147,6 @@ type SpecDB struct {
 	CreatedAt time.Time         `json:"created_at" bson:"created_at"`
 	UpdatedAt time.Time         `json:"updated_at,omitempty" bson:"updated_at,omitempty"`
 	Name      string            `json:"name" bson:"name"`
-	Method    string            `json:"method" bson:"method"`
 	Status    SpecStatus        `json:"status" bson:"status"`
 	Spec      string            `json:"spec" bson:"spec"`
 	Headers   map[string]string `json:"headers" bson:"headers"`
@@ -197,7 +187,6 @@ type GetOneSpecOut struct {
 	CreatedAt time.Time         `json:"created_at" bson:"created_at"`
 	UpdatedAt time.Time         `json:"updated_at" bson:"updated_at"`
 	Name      string            `json:"name" bson:"name"`
-	Method    string            `json:"method" bson:"method"`
 	Status    SpecStatus        `json:"status" bson:"status"`
 	Spec      string            `json:"spec,omitempty" bson:"spec,omitempty"`
 	Headers   map[string]string `json:"headers,omitempty" bson:"headers,omitempty"`

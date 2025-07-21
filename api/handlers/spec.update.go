@@ -75,7 +75,6 @@ func (s *HConn) SpecUpdate(c *quick.Ctx) error {
 	err = rspec.UpdateSpec(ctx, mDB, mspec.UpdateSpecIn{
 		TraceID: objTraceID,
 		Name:    reqBody.Name,
-		Method:  reqBody.Method,
 		Spec:    reqBody.Spec,
 		Headers: reqBody.Headers,
 	})

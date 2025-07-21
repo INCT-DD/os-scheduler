@@ -62,25 +62,28 @@ func (o *OrderConsumer) ProcessMessage(msg amqp091.Delivery) error {
 	zl.TraceID = jQ.TraceID
 	zl.QueueMsgBody = string(msg.Body)
 
-	if jQ.Type == m.QUEUE_MSG_TYPE_SPEC {
-
-		err = rspec.HandleSpec(ctx, zl, mDB, jQ.TraceID)
+	switch jQ.Type {
+	case m.QUEUE_MSG_TYPE_SPEC:
+		err = rspec.HandleSpec(ctx, zl, o.RabbitMQP, mDB, jQ.TraceID)
 		if err != nil {
 			return nil
 		}
-	} else if jQ.Type == m.QUEUE_MSG_TYPE_SCHEDULER_PROCESS {
-
+	case m.QUEUE_MSG_TYPE_SPEC_CLIENT_GENERATED:
+		err = rspec.HandleSpecClientGenerated(ctx, zl, mDB, jQ.TraceID)
+		if err != nil {
+			return nil
+		}
+	case m.QUEUE_MSG_TYPE_SCHEDULER_PROCESS:
 		err = rscheduler.HandleSchedulerProcess(ctx, zl, o.RabbitMQP, mDB, jQ.TraceID)
 		if err != nil {
 			return nil
 		}
-	} else if jQ.Type == m.QUEUE_MSG_TYPE_SCHEDULER_PROCESS_RESPONSE {
-
+	case m.QUEUE_MSG_TYPE_SCHEDULER_PROCESS_RESPONSE:
 		err = rscheduler.HandleSchedulerProcessResponse(ctx, zl, mDB, jQ.TraceID, jQ.Data)
 		if err != nil {
 			return nil
 		}
-	} else {
+	default:
 		err = errors.New(fmts.ConcatStr("invalid 'Type' for queue message: ", jQ.Type))
 
 		z.Error(zl, z.LogData{

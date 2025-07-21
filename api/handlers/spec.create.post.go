@@ -64,7 +64,6 @@ func (s *HConn) SpecCreate(c *quick.Ctx) error {
 	out, err := rspec.CreateSpec(ctx, mDB, mspec.CreateSpecIn{
 		TraceID: traceID,
 		Name:    *reqBody.Name,
-		Method:  *reqBody.Method,
 		Spec:    *reqBody.Spec,
 		Headers: reqBody.Headers,
 	})

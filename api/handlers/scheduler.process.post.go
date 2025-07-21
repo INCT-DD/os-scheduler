@@ -53,6 +53,14 @@ func (s *HConn) SchedulerProcessPost(c *quick.Ctx) error {
 		})
 	}
 
+	if err := reqBody.Validate(); err != nil {
+		z.Error(zl, z.LogData{Msg: err.Error(), Code: quick.StatusBadRequest})
+		return c.Status(quick.StatusBadRequest).JSON(mErrors.Errors{
+			Error: err.Error(),
+			Code:  mErrors.REQUEST_BODY_INVALID,
+		})
+	}
+
 	sp, err := rscheduler.SaveProcess(ctx, zl, mDB, reqBody)
 	if err != nil {
 		z.Error(zl, z.LogData{Msg: err.Error(), Code: quick.StatusBadRequest})

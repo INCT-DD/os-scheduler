@@ -16,39 +16,27 @@ import (
 )
 
 func HandleSchedulerProcessResponse(ctx context.Context, zl z.Log, mDB *mongo.Database, traceID string, data interface{}) (err error) {
+	logData := make(map[string]interface{})
+	logData["trace_id"] = glog.GetCtx(ctx, config.API_HEADER_TRACE_ID_KEY)
+
 	if len(traceID) == 0 {
 		err = errors.New("scheduler process trace ID is required and was not sent in queue")
 
-		z.Error(zl, z.LogData{
-			Msg: err.Error(),
-			OtherData: map[string]interface{}{
-				"trace_id": glog.GetCtx(ctx, config.API_HEADER_TRACE_ID_KEY),
-			},
-		})
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
 		return
 	}
 
+	logData["scheduler_process_trace_id"] = traceID
+
 	sp, err := getSchedulerProcess(ctx, mDB, traceID)
 	if err != nil {
-		z.Error(zl, z.LogData{
-			Msg: err.Error(),
-			OtherData: map[string]interface{}{
-				"scheduler_process_trace_id": traceID,
-				"trace_id":                   glog.GetCtx(ctx, config.API_HEADER_TRACE_ID_KEY),
-			},
-		})
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
 		return err
 	}
 
 	err = updateResponse(ctx, mDB, sp.TraceID, data)
 	if err != nil {
-		z.Error(zl, z.LogData{
-			Msg: err.Error(),
-			OtherData: map[string]interface{}{
-				"scheduler_process_trace_id": sp.TraceID,
-				"trace_id":                   glog.GetCtx(ctx, config.API_HEADER_TRACE_ID_KEY),
-			},
-		})
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
 		return
 	}
 	return nil

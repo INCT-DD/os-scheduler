@@ -14,13 +14,15 @@ import (
 	"github.com/jeffotoni/goscheduler/sdk/crypt"
 	"github.com/jeffotoni/goscheduler/sdk/fmts"
 	z "github.com/jeffotoni/goscheduler/sdk/glogs"
+	rabbitMQ "github.com/jeffotoni/goscheduler/sdk/rabbitmq/v1"
+	m "github.com/jeffotoni/goscheduler/worker/models"
 	"github.com/jeffotoni/quick/glog"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-func HandleSpec(ctx context.Context, zl z.Log, mDB *mongo.Database, traceID string) (err error) {
+func HandleSpec(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, mDB *mongo.Database, traceID string) (err error) {
 	logData := make(map[string]interface{})
 	logData["trace_id"] = glog.GetCtx(ctx, config.API_HEADER_TRACE_ID_KEY)
 
@@ -46,7 +48,7 @@ func HandleSpec(ctx context.Context, zl z.Log, mDB *mongo.Database, traceID stri
 			return err
 		}
 
-		out, err := generateClient(specData.Name, specData.Spec)
+		outSpec, err := createYaml(specData.Name, specData.Spec)
 		if err != nil {
 			err1 := setStatusError(ctx, mDB, specData.TraceID, mspec.SPEC_STATUS_ERROR, err.Error())
 			if err1 != nil {
@@ -58,7 +60,13 @@ func HandleSpec(ctx context.Context, zl z.Log, mDB *mongo.Database, traceID stri
 			return err
 		}
 
-		err = updateSpecClient(ctx, mDB, specData.TraceID, out)
+		err = setStatus(ctx, mDB, specData.TraceID, mspec.SPEC_STATUS_READY_YAML)
+		if err != nil {
+			z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
+			return err
+		}
+
+		_, err = generateClient(specData.Name)
 		if err != nil {
 			err1 := setStatusError(ctx, mDB, specData.TraceID, mspec.SPEC_STATUS_ERROR, err.Error())
 			if err1 != nil {
@@ -69,6 +77,20 @@ func HandleSpec(ctx context.Context, zl z.Log, mDB *mongo.Database, traceID stri
 			z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
 			return err
 		}
+
+		err = updateSpecClient(ctx, mDB, specData.TraceID, outSpec)
+		if err != nil {
+			err1 := setStatusError(ctx, mDB, specData.TraceID, mspec.SPEC_STATUS_ERROR, err.Error())
+			if err1 != nil {
+				z.Error(zl, z.LogData{Msg: err1.Error(), OtherData: logData})
+				return err1
+			}
+
+			z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
+			return err
+		}
+
+		go publishSpecGenerated(ctx, zl, rmqP, specData.TraceID)
 	}
 	return nil
 }
@@ -142,7 +164,7 @@ func setStatusError(ctx context.Context, mongoMain *mongo.Database, traceID, sta
 	return nil
 }
 
-func generateClient(name, spec string) (parsed map[string]interface{}, err error) {
+func createYaml(name, spec string) (parsed map[string]interface{}, err error) {
 	specRaw, err := crypt.Decode64String(spec)
 	if err != nil {
 		return
@@ -173,7 +195,7 @@ func generateClient(name, spec string) (parsed map[string]interface{}, err error
 	cmd := exec.Command(config.PYTHON_VERSION, "python/generate_client.py", filename)
 	output, err := cmd.CombinedOutput()
 	if err != nil {
-		err = errors.New(fmts.ConcatStr("failed to execute the script: ", err.Error(), " - ", string(output)))
+		err = errors.New(fmts.ConcatStr("failed to execute python/generate_client.py script: ", err.Error(), " - ", string(output)))
 		return
 	}
 
@@ -185,10 +207,30 @@ func generateClient(name, spec string) (parsed map[string]interface{}, err error
 	return parsed, nil
 }
 
+func generateClient(clientName string) (parsed interface{}, err error) {
+	javaFilePath := "java/openapi-generator-cli.jar"
+	specPath := fmts.ConcatStr("client/", clientName, "/spec.yaml")
+	destPath := fmts.ConcatStr("client/", clientName, "/go_client")
+
+	cmd := exec.Command(
+		"java", "-jar", javaFilePath, "generate",
+		"-i", specPath,
+		"-g", "go",
+		"-o", destPath,
+	)
+
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		err = errors.New(fmts.ConcatStr("failed to execute openapi-generator-cli.jar script: ", err.Error(), " - ", string(output)))
+		return
+	}
+	return output, nil
+}
+
 func updateSpecClient(ctx context.Context, mDB *mongo.Database, traceID string, client map[string]interface{}) (err error) {
 	c := mDB.Collection(mspec.SPEC_MONGO_DB_COLLECTION)
 
-	specStatus, err := mspec.GetSpecStatus(mspec.SPEC_STATUS_READY)
+	specStatus, err := mspec.GetSpecStatus(mspec.SPEC_STATUS_READY_CLIENT)
 	if err != nil {
 		return err
 	}
@@ -209,4 +251,42 @@ func updateSpecClient(ctx context.Context, mDB *mongo.Database, traceID string, 
 		return errors.New(fmts.ConcatStr("unable to update spec and set status by trace ID: ", traceID, " - ", err.Error()))
 	}
 	return
+}
+
+func publishSpecGenerated(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, traceID string) {
+	data := map[string]interface{}{
+		"trace_id":      glog.GetCtx(ctx, config.API_HEADER_TRACE_ID_KEY),
+		"spec_trace_id": traceID,
+	}
+	if err := rmqP.CheckConn(); err != nil {
+		z.Error(zl, z.LogData{
+			Msg:       err.Error(),
+			OtherData: data,
+		})
+		return
+	}
+
+	msg := m.QueueMsg{
+		TraceID:   traceID,
+		Type:      m.QUEUE_MSG_TYPE_SPEC_CLIENT_GENERATED,
+		Timestamp: time.Now(),
+	}
+
+	msgB, err := json.Marshal(&msg)
+	if err != nil {
+		z.Error(zl, z.LogData{
+			Msg:       err.Error(),
+			OtherData: data,
+		})
+		return
+	}
+
+	err = rmqP.Publish(config.RABBITMQ_QUEUE_NAME, string(msgB))
+	if err != nil {
+		z.Error(zl, z.LogData{
+			Msg:       err.Error(),
+			OtherData: data,
+		})
+		return
+	}
 }

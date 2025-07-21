@@ -58,7 +58,6 @@ func ReadSpec(ctx context.Context, mongoMain *mongo.Database, rd *redis.RedisCon
 				CreatedAt: sp.CreatedAt,
 				UpdatedAt: sp.UpdatedAt,
 				Name:      sp.Name,
-				Method:    sp.Method,
 				Headers:   sp.Headers,
 				Status:    sp.Status,
 			}

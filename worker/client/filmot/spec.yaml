@@ -1,0 +1,774 @@
+openapi: 3.0.0
+info:
+  title: Filmot Tube Metadata Archive API (Unofficial)
+  description: |-
+    API for searching YouTube videos by subtitle content and channels.
+    (Spec under construction)
+
+    Requires 'x-rapidapi-key' and 'x-rapidapi-host' headers for authentication.
+
+    **Country Code Mapping for 'country' parameter:**
+    * 1: N/A
+    * 2: Afghanistan
+    * 3: Albania
+    * 4: British Virgin Islands
+    * 5: Aland Islands
+    * 6: Comoros
+    * 7: Barbados
+    * 8: Azerbaijan
+    * 9: Cook Islands
+    * 10: Benin
+    * 11: Angola
+    * 12: Algeria
+    * 13: Dominica
+    * 14: Brazil
+    * 15: Antarctica
+    * 16: Belize
+    * 17: Equatorial Guinea
+    * 18: Cameroon
+    * 19: Australia
+    * 20: American Samoa
+    * 21: Eritrea
+    * 22: Canada
+    * 23: Belarus
+    * 24: Cayman Islands
+    * 25: French Polynesia
+    * 26: Chad
+    * 27: Bermuda
+    * 28: Antigua and Barbuda
+    * 29: French Southern Territories
+    * 30: Congo
+    * 31: Bhutan
+    * 32: Central African Republic
+    * 33: Grenada
+    * 34: Djibouti
+    * 35: Bolivia
+    * 36: Armenia
+    * 37: Guam
+    * 38: Dominican Republic
+    * 39: Bouvet Island
+    * 40: Chile
+    * 41: Holy See (Vatican City State)
+    * 42: Georgia
+    * 43: British Indian Ocean Territory
+    * 44: Bonaire, Sint Eustatius and Saba
+    * 45: Isle of Man
+    * 46: Gibraltar
+    * 47: Cambodia
+    * 48: Congo - Democratic Republic of
+    * 49: Israel
+    * 50: Greenland
+    * 51: Colombia
+    * 52: Bulgaria
+    * 53: Jamaica
+    * 54: Guernsey
+    * 55: Cote d'Ivoire
+    * 56: Cuba
+    * 57: Kenya
+    * 58: Honduras
+    * 59: Curacao
+    * 60: Burkina Faso
+    * 61: Kyrgyzstan
+    * 62: Iceland
+    * 63: Cyprus
+    * 64: Ecuador
+    * 65: Liberia
+    * 66: Kazakhstan
+    * 67: Denmark
+    * 68: Burundi
+    * 69: Luxembourg
+    * 70: Montenegro
+    * 71: Fiji
+    * 72: El Salvador
+    * 73: Madagascar
+    * 74: Morocco
+    * 75: Finland
+    * 76: Cape Verde
+    * 77: Marshall Islands
+    * 78: Netherlands
+    * 79: Heard Island and McDonald Islands
+    * 80: Estonia
+    * 81: Mongolia
+    * 82: Norfolk Island
+    * 83: Hungary
+    * 84: China
+    * 85: Papua New Guinea
+    * 86: Norway
+    * 87: Indonesia
+    * 88: Faroe Islands
+    * 89: Paraguay
+    * 90: Puerto Rico
+    * 91: Iran
+    * 92: Christmas Island
+    * 93: Peru
+    * 94: Saint Kitts and Nevis
+    * 95: Germany
+    * 96: Pitcairn
+    * 97: Saint Martin
+    * 98: Japan
+    * 99: Costa Rica
+    * 100: Poland
+    * 101: San Marino
+    * 102: Jersey
+    * 103: Guadeloupe
+    * 104: Saint Helena
+    * 105: Singapore
+    * 106: Jordan
+    * 107: Czechia
+    * 108: Saint Vincent and the Grenadines
+    * 109: Sweden
+    * 110: Lesotho
+    * 111: Guatemala
+    * 112: Saudi Arabia
+    * 113: Taiwan
+    * 114: Micronesia - Federated States of
+    * 115: Ethiopia
+    * 116: Serbia
+    * 117: Turks and Caicos Islands
+    * 118: Moldova
+    * 119: Hong Kong
+    * 120: South Sudan
+    * 121: Uganda
+    * 122: Mozambique
+    * 123: Falkland Islands (Islas Malvinas)
+    * 124: Suriname
+    * 125: Uruguay
+    * 126: Nepal
+    * 127: Laos
+    * 128: Syria
+    * 129: Western Sahara
+    * 130: New Caledonia
+    * 131: Ghana
+    * 132: Tajikistan
+    * 133: Zambia
+    * 134: Panama
+    * 135: Maldives
+    * 136: Trinidad and Tobago
+    * 137: Portugal
+    * 138: Greece
+    * 139: Turkey
+    * 140: Reunion
+    * 141: Mayotte
+    * 142: Vietnam
+    * 143: Saint Barthelemy
+    * 144: Haiti
+    * 145: Sint Maarten
+    * 146: Mexico
+    * 147: Slovakia
+    * 148: India
+    * 149: Somalia
+    * 150: Namibia
+    * 151: Tanzania
+    * 152: Iraq
+    * 153: United Kingdom
+    * 154: Nauru
+    * 155: United States Virgin Islands
+    * 156: Kuwait
+    * 157: Uzbekistan
+    * 158: New Zealand
+    * 159: Vanuatu
+    * 160: Lebanon
+    * 161: Wallis and Futuna
+    * 162: Nicaragua
+    * 163: Libya
+    * 164: Yemen
+    * 165: North Korea
+    * 166: Macao
+    * 167: Palau
+    * 168: Malawi
+    * 169: Russia
+    * 170: Malaysia
+    * 171: Saint Pierre and Miquelon
+    * 172: Mauritania
+    * 173: Sao Tome and Principe
+    * 174: Mauritius
+    * 175: Sudan
+    * 176: Niue
+    * 177: Swaziland
+    * 178: Northern Mariana Islands
+    * 179: Switzerland
+    * 180: Oman
+    * 181: Thailand
+    * 182: Qatar
+    * 183: Andorra
+    * 184: Tokelau
+    * 185: Romania
+    * 186: Anguilla
+    * 187: Tuvalu
+    * 188: Rwanda
+    * 189: Argentina
+    * 190: United Arab Emirates
+    * 191: Saint Lucia
+    * 192: Aruba
+    * 193: United States Minor Outlying Islands
+    * 194: Seychelles
+    * 195: Austria
+    * 196: Venezuela
+    * 197: Slovenia
+    * 198: Bahamas
+    * 199: Solomon Islands
+    * 200: Bahrain
+    * 201: South Africa
+    * 202: Bangladesh
+    * 203: South Georgia and the South Sandwich Islands
+    * 204: Belgium
+    * 205: Sri Lanka
+    * 206: Bosnia and Herzegovina
+    * 207: Svalbard and Jan Mayen
+    * 208: Botswana
+    * 209: Tonga
+    * 210: Brunei
+    * 211: Tunisia
+    * 212: Cocos (Keeling) Islands
+    * 213: Turkmenistan
+    * 214: Croatia
+    * 215: Ukraine
+    * 216: Egypt
+    * 217: United States
+    * 218: France
+    * 219: Zimbabwe
+    * 220: French Guiana
+    * 221: Gabon
+    * 222: Gambia
+    * 223: Guinea
+    * 224: Guinea-Bissau
+    * 225: Guyana
+    * 226: Ireland
+    * 227: Italy
+    * 228: Kiribati
+    * 229: Latvia
+    * 230: Liechtenstein
+    * 231: Lithuania
+    * 232: Macedonia
+    * 233: Mali
+    * 234: Malta
+    * 235: Martinique
+    * 236: Monaco
+    * 237: Montserrat
+    * 238: Myanmar
+    * 239: Niger
+    * 240: Nigeria
+    * 241: Pakistan
+    * 242: Philippines
+    * 243: Samoa
+    * 244: Senegal
+    * 245: Sierra Leone
+    * 246: South Korea
+    * 247: Spain
+    * 248: Timor-Leste
+    * 249: Togo
+    * 250: West Bank
+  version: 1.0.0
+servers:
+  - url: https://filmot-tube-metadata-archive.p.rapidapi.com
+    description: Production server
+# Global security requirement - applies to all paths unless overridden
+security:
+  - rapidApiKey: []
+  - rapidApiHost: [] # Note: Including host here as requested, though often implicit
+
+paths:
+  /getsearchsubtitles:
+    get:
+      summary: Find YouTube Videos by Subtitles
+      description: Searches for YouTube videos based on the content of their subtitles and other optional parameters. The request body must be empty.
+      tags:
+        - Subtitle Search
+      parameters:
+        - name: query
+          in: query
+          required: true
+          description: The text to search for in the subtitle data. Phrases can be enclosed in double quotation marks.
+          schema:
+            type: string
+            example: "hello world"
+        - name: channel
+          in: query
+          required: false
+          description: Used to find the top N YouTube channels that best match the specified text. The search then proceeds using only these selected channels.
+          schema:
+            type: string
+            example: "Technology Explained"
+        - name: channelCount
+          in: query
+          required: false
+          description: Limits the number (N) of top channels to consider when the 'channel' parameter is specified.
+          schema:
+            type: integer
+            default: 10
+            example: 5
+        - name: queryVideoID
+          in: query
+          required: false
+          description: Use with a specific video ID from the 'more_results' array of a previous search to get hit and subtitle data for that specific video instead of the default first result.
+          schema:
+            type: string
+            example: "dQw4w9WgXcQ"
+        - name: lang
+          in: query
+          required: false
+          description: A two-letter language code (ISO 639-1) to limit the search to subtitles in that specific language. List is not exhaustive.
+          schema:
+            type: string
+            enum: [nl, en, fr, de, id, it, ko, pt, ru, es, tr, vi, ja, hi, iw, ar] # Add others as known
+            example: "en"
+        - name: page
+          in: query
+          required: false
+          description: Specifies the page number for results. Each page contains at most 50 results.
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            example: 2
+        - name: category
+          in: query
+          required: false
+          description: Filters results to include only videos matching the exact category string provided.
+          schema:
+            type: string
+            enum:
+              - Autos & Vehicles
+              - Comedy
+              - Education
+              - Entertainment
+              - Film & Animation
+              - Gaming
+              - Howto & Style
+              - Music
+              - News & Politics
+              - Nonprofits & Activism
+              - People & Blogs
+              - Pets & Animals
+              - Science & Technology
+              - Sports
+              - Travel & Events
+            example: "Science & Technology"
+        - name: excludeCategory
+          in: query
+          required: false
+          description: A comma-delimited list of categories to exclude from the search results.
+          schema:
+            type: string
+            example: "Music,Gaming"
+        - name: license
+          in: query
+          required: false
+          description: Filters videos by license type. 1 for Standard YouTube License, 2 for Creative Commons License.
+          schema:
+            type: integer
+            enum: [1, 2]
+            default: 2
+            example: 2
+        - name: maxViews
+          in: query
+          required: false
+          description: Filters videos to include only those with views up to this maximum number.
+          schema:
+            type: integer
+            minimum: 0
+            default: 100000 # Default value restored
+            example: 50000
+        - name: minViews
+          in: query
+          required: false
+          description: Filters videos to include only those with views equal to or greater than this minimum number.
+          schema:
+            type: integer
+            minimum: 0
+            default: 1000 # Default value restored
+            example: 5000
+        - name: maxLikes
+          in: query
+          required: false
+          description: Filters videos to include only those with likes up to this maximum number.
+          schema:
+            type: integer
+            minimum: 0
+            default: 100000 # Default value restored
+            example: 2000
+        - name: minLikes
+          in: query
+          required: false
+          description: Filters videos to include only those with likes equal to or greater than this minimum number.
+          schema:
+            type: integer
+            minimum: 0
+            default: 1000 # Default value restored
+            example: 100
+        - name: country
+          in: query
+          required: false
+          description: Filters videos based on the country code specified by the channel owner (can be unreliable). Requires an integer representing the country code (see main description for mapping).
+          schema:
+            type: integer
+            default: 153
+            example: 217
+        - name: channelID
+          in: query
+          required: false
+          description: Limits the search to a specific YouTube channel ID.
+          schema:
+            type: string
+            example: "UCBJycsmduvYEL83R_U4JriQ"
+        - name: title
+          in: query
+          required: false
+          description: Filters results based on a query matching the video title.
+          schema:
+            type: string
+            example: "Tutorial"
+        - name: startDuration
+          in: query
+          required: false
+          description: Filters videos to include only those with a minimal duration (in seconds) equal to or greater than this value.
+          schema:
+            type: integer
+            minimum: 0
+            default: 60
+            example: 300 # 5 minutes
+        - name: endDuration
+          in: query
+          required: false
+          description: Filters videos to include only those with a maximal duration (in seconds) equal to or less than this value.
+          schema:
+            type: integer
+            minimum: 0
+            default: 3600
+            example: 600
+        - name: searchManualSubs
+          in: query
+          required: false
+          description: Set to 1 to search within manually created subtitles. By default (or if omitted/set to 0), the search uses automatically generated subtitles.
+          schema:
+            type: integer
+            enum: [0, 1]
+            default: 1
+            example: 1
+        - name: startDate
+          in: query
+          required: false
+          description: Filters videos to include only those published on or after this date (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+            example: "2023-01-01"
+        - name: endDate
+          in: query
+          required: false
+          description: Filters videos to include only those published on or before this date (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+            example: "2023-12-31"
+      responses:
+        '200':
+          description: Successful search results containing videos matching the subtitle query.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubtitleSearchResponse'
+              example:
+                totalresultcount: 609
+                result:
+                  - id: "qzsaY0snzoQ"
+                    title: "Seth McFarlane Finally Explains It Insists Upon Itself"
+                    duration: 155
+                    uploaddate: "2025-01-22"
+                    viewcount: 391475
+                    likecount: 20262
+                    category: "Education"
+                    channelname: "Lessons in Meme Culture"
+                    channelsubcount: 2029999
+                    channelcountryname: "Australia"
+                    channelthumbnailurl: "http://yt3.googleusercontent.com/ytc/AIdro_lzpNh6wr6w5WpMTTYEE6SlolvC7Tg4RpLv0uEh_oNSeQ=s900-c-k-c0x00ffffff-no-rj"
+                    channelid: "UCaHT88aobpcvRFEuy4v5Clg"
+                    lang: "en"
+                    hits:
+                      - id: 0
+                        start: 0.1
+                        dur: 3.8
+                        token: "it insists upon itself"
+                        token_len: 22
+                        ctx_before: ""
+                        ctx_after: "is widely regarded as one of the most iconic Family Guy moments of all time it's from episode 17 of season 4 when the"
+                        break: 1
+                      # ... more hits ...
+                  - id: "STeeX6Uau4o"
+                    title: "Greatest MAFIA Film Without A Doubt! | THE GODFATHER Movie Reaction *FIRST TIME WATCHING*"
+                    duration: 2462
+                    uploaddate: "2021-07-24"
+                    viewcount: 138005
+                    likecount: 6156
+                    category: "Entertainment"
+                    channelname: "MellVerse"
+                    channelsubcount: 260000
+                    channelcountryname: "United States"
+                    channelthumbnailurl: "http://yt3.googleusercontent.com/skHH_GgJpJea5ifoweihqKcK8Gdtqp4LqjAoaazRekI_hpvkXGtKIo4hxK0Kv3V1NbRHWQ_CaQ=s900-c-k-c0x00ffffff-no-rj"
+                    channelid: "UCEUgkAhSWYqG2IWvFXcJpgg"
+                    lang: "en"
+                    hits:
+                      - id: 0
+                        start: 66.2
+                        dur: 4.7
+                        token: "it insists upon itself"
+                        token_len: 22
+                        ctx_before: "know how marlon brando did it with these freaking cotton balls man this stuff is hard today let's get into this movie reaction #Music#"
+                        ctx_after: "lois what americans made my fortune and i raised my daughter in the american fashion she found a boyfriend he took care for a drive"
+                        break: 1
+                      # ... more hits ...
+                  # ... more results ...
+
+  /getsearchchannels:
+    get:
+      summary: Find YouTube Channels
+      description: Searches for YouTube channels by name or handle.
+      tags:
+        - Channel Search
+      parameters:
+        - name: term
+          in: query
+          required: true
+          description: Query to filter by the channel name or handle.
+          schema:
+            type: string
+            example: "Science Channel"
+      responses:
+        '200':
+          description: Successful search results containing a list of channels matching the query.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChannelSearchResult'
+              example:
+                - r: 259658
+                  value: "UCdIA-r2frV6pzxDEcHJUUug"
+                  label: "afterSt0rm"
+                  thumbnailurl: "http://yt3.googleusercontent.com/x-XAmzyO6HzcRhlEr8FcptrGGwKoKhk2J8lEQJC4e_v0y3MoMg1_BxBe4xmkTa2Rp94E-z4tYQ=s900-c-k-c0x00ffffff-no-rj"
+                  subcount: 522
+                  subcountp: "522" # Note: Example shows integer, but likely string for formatted counts (e.g., "5.2K")
+                  viewcount: 132858
+                  viewcountp: "132.9K"
+                  newshortname: "@afterSt0rm"
+                  islist: false
+
+components:
+  schemas:
+    SubtitleHit:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Index of the hit within the video's hits array.
+          example: 0
+        start:
+          type: number
+          format: float
+          description: Start time of the subtitle match in seconds.
+          example: 66.2
+        dur:
+          type: number
+          format: float
+          description: Duration of the subtitle match in seconds.
+          example: 4.7
+        token:
+          type: string
+          description: The matched subtitle text segment.
+          example: "it insists upon itself"
+        token_len:
+          type: integer
+          description: Length of the matched token string.
+          example: 22
+        ctx_before:
+          type: string
+          description: Subtitle text context immediately preceding the matched token.
+          example: "know how marlon brando did it with these freaking cotton balls man this stuff is hard today let's get into this movie reaction #Music#"
+        ctx_after:
+          type: string
+          description: Subtitle text context immediately following the matched token.
+          example: "lois what americans made my fortune and i raised my daughter in the american fashion she found a boyfriend he took care for a drive"
+        break:
+          type: integer
+          description: Flag indicating a break or specific condition related to the hit (exact meaning unclear from example, likely 0 or 1).
+          example: 1
+      required:
+        - id
+        - start
+        - dur
+        - token
+        - token_len
+        - ctx_before
+        - ctx_after
+        - break
+
+    VideoSearchResult:
+      type: object
+      properties:
+        id:
+          type: string
+          description: YouTube video ID.
+          example: "STeeX6Uau4o"
+        title:
+          type: string
+          description: Title of the YouTube video.
+          example: "Greatest MAFIA Film Without A Doubt! | THE GODFATHER Movie Reaction *FIRST TIME WATCHING*"
+        duration:
+          type: integer
+          description: Duration of the video in seconds.
+          example: 2462
+        uploaddate:
+          type: string
+          format: date
+          description: Date the video was uploaded (YYYY-MM-DD).
+          example: "2021-07-24"
+        viewcount:
+          type: integer
+          description: Number of views for the video.
+          example: 138005
+        likecount:
+          type: integer
+          description: Number of likes for the video. Can be 0.
+          example: 6156
+        category:
+          type: string
+          description: YouTube category assigned to the video.
+          example: "Entertainment"
+        channelname:
+          type: string
+          description: Name of the YouTube channel that uploaded the video.
+          example: "MellVerse"
+        channelsubcount:
+          type: integer
+          description: Subscriber count of the channel at the time of data retrieval (may not be current).
+          example: 260000
+        channelcountryname:
+          type: string
+          description: Country associated with the channel (can be 'N/A').
+          example: "United States"
+        channelthumbnailurl:
+          type: string
+          format: uri
+          description: URL of the channel's thumbnail image.
+          example: "http://yt3.googleusercontent.com/skHH_GgJpJea5ifoweihqKcK8Gdtqp4LqjAoaazRekI_hpvkXGtKIo4hxK0Kv3V1NbRHWQ_CaQ=s900-c-k-c0x00ffffff-no-rj"
+        channelid:
+          type: string
+          description: YouTube channel ID.
+          example: "UCEUgkAhSWYqG2IWvFXcJpgg"
+        lang:
+          type: string
+          description: Language code (ISO 639-1) of the subtitles where the match was found.
+          example: "en"
+        hits:
+          type: array
+          description: List of subtitle segments matching the query within this video.
+          items:
+            $ref: '#/components/schemas/SubtitleHit'
+      required:
+        - id
+        - title
+        - duration
+        - uploaddate
+        - viewcount
+        - likecount
+        - category
+        - channelname
+        - channelsubcount
+        - channelcountryname
+        - channelthumbnailurl
+        - channelid
+        - lang
+        - hits
+
+    SubtitleSearchResponse:
+      type: object
+      properties:
+        totalresultcount:
+          type: integer
+          description: The total number of video results found matching the query criteria across all pages.
+          example: 609
+        result:
+          type: array
+          description: An array of video search results for the current page.
+          items:
+            $ref: '#/components/schemas/VideoSearchResult'
+      required:
+        - totalresultcount
+        - result
+
+    ChannelSearchResult:
+      type: object
+      description: Represents a single channel found in the search results.
+      properties:
+        r:
+          type: integer
+          description: Rank or relevance score (exact meaning unclear).
+          example: 259658
+        value:
+          type: string
+          description: The YouTube channel ID.
+          example: "UCdIA-r2frV6pzxDEcHJUUug"
+        label:
+          type: string
+          description: The display name of the YouTube channel.
+          example: "afterSt0rm"
+        thumbnailurl:
+          type: string
+          format: uri
+          description: URL of the channel's thumbnail image.
+          example: "http://yt3.googleusercontent.com/x-XAmzyO6HzcRhlEr8FcptrGGwKoKhk2J8lEQJC4e_v0y3MoMg1_BxBe4xmkTa2Rp94E-z4tYQ=s900-c-k-c0x00ffffff-no-rj"
+        subcount:
+          type: integer
+          description: Raw subscriber count for the channel.
+          example: 522
+        subcountp:
+          type: string
+          description: Formatted subscriber count string (e.g., "522", "5.2K", "1M").
+          example: "522"
+        viewcount:
+          type: integer
+          description: Raw view count for the channel.
+          example: 132858
+        viewcountp:
+          type: string
+          description: Formatted view count string (e.g., "132.9K").
+          example: "132.9K"
+        newshortname:
+          type: string
+          description: The channel's handle (usually starts with '@').
+          example: "@afterSt0rm"
+        islist:
+          type: boolean
+          description: Boolean flag, purpose unclear from the example.
+          example: false
+      required:
+        - r
+        - value
+        - label
+        - thumbnailurl
+        - subcount
+        - subcountp
+        - viewcount
+        - viewcountp
+        - newshortname
+        - islist
+
+  # Security Schemes definition added
+  securitySchemes:
+    rapidApiKey: # Arbitrary name for the scheme
+      type: apiKey
+      in: header
+      name: x-rapidapi-key # Actual header name
+      description: Your RapidAPI application key.
+    rapidApiHost: # Arbitrary name for the scheme
+      type: apiKey
+      in: header
+      name: x-rapidapi-host # Actual header name
+      description: The host for the RapidAPI endpoint. Should be 'filmot-tube-metadata-archive.p.rapidapi.com'.
+
+tags:
+  - name: Subtitle Search
+    description: Operations related to searching video subtitles
+  - name: Channel Search
+    description: Operations related to searching channels

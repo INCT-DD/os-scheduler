@@ -9,6 +9,7 @@ import (
 	mspec "github.com/jeffotoni/goscheduler/api/models/spec"
 	"github.com/jeffotoni/goscheduler/sdk/fmts"
 	mongoconn "github.com/jeffotoni/goscheduler/sdk/mongo/conn"
+	"github.com/jeffotoni/goscheduler/sdk/utils"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -18,12 +19,12 @@ func CreateSpec(ctx context.Context, mongoMain *mongo.Database, in mspec.CreateS
 		return nil, err
 	}
 
-	err := checkSpecExistsCreate(ctx, mongoMain, in)
+	err := checkSpecExistsCreate(ctx, mongoMain, &in)
 	if err != nil {
 		return nil, err
 	}
 
-	err = createSpec(ctx, mongoMain, in)
+	err = createSpec(ctx, mongoMain, &in)
 	if err != nil {
 		return nil, err
 	}
@@ -33,8 +34,10 @@ func CreateSpec(ctx context.Context, mongoMain *mongo.Database, in mspec.CreateS
 	}, nil
 }
 
-func checkSpecExistsCreate(ctx context.Context, mongoMain *mongo.Database, in mspec.CreateSpecIn) (err error) {
+func checkSpecExistsCreate(ctx context.Context, mongoMain *mongo.Database, in *mspec.CreateSpecIn) (err error) {
 	c := mongoMain.Collection(mspec.SPEC_MONGO_DB_COLLECTION)
+
+	in.UniqueName = utils.SanitizeClientName(in.Name)
 
 	countTraceID, err := c.CountDocuments(ctx, bson.D{
 		{"trace_id", in.TraceID},
@@ -48,7 +51,7 @@ func checkSpecExistsCreate(ctx context.Context, mongoMain *mongo.Database, in ms
 	}
 
 	countName, err := c.CountDocuments(ctx, bson.D{
-		{"name", in.Name},
+		{"name", in.UniqueName},
 	})
 	if err != nil {
 		return errors.New(fmts.ConcatStr("unable to check if name already exists - ", err.Error()))
@@ -60,7 +63,7 @@ func checkSpecExistsCreate(ctx context.Context, mongoMain *mongo.Database, in ms
 	return
 }
 
-func createSpec(ctx context.Context, mongoMain *mongo.Database, in mspec.CreateSpecIn) (err error) {
+func createSpec(ctx context.Context, mongoMain *mongo.Database, in *mspec.CreateSpecIn) (err error) {
 	c := mongoMain.Collection(mspec.SPEC_MONGO_DB_COLLECTION)
 
 	objUUID := uuid.NewString()
@@ -75,8 +78,7 @@ func createSpec(ctx context.Context, mongoMain *mongo.Database, in mspec.CreateS
 		TraceID:   in.TraceID,
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
-		Name:      in.Name,
-		Method:    in.Method,
+		Name:      in.UniqueName,
 		Spec:      in.Spec,
 		Status:    specStatus,
 	}

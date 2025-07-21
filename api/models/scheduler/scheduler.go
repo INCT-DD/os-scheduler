@@ -2,6 +2,7 @@ package scheduler
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/jeffotoni/goscheduler/sdk/fmts"
@@ -69,6 +70,27 @@ type SchedulerProcessReq struct {
 	QueryParams *map[string]interface{} `json:"query_params"`
 	UrlParams   *map[string]interface{} `json:"url_params"`
 	ReqBody     *interface{}            `json:"req_body"`
+}
+
+func (v *SchedulerProcessReq) Validate() error {
+	if v.Service == nil {
+		return errors.New("field 'service' is required")
+	} else if len(strings.Trim(*v.Service, " ")) == 0 {
+		return errors.New("field 'service' must not be empty")
+	}
+
+	if v.Method == nil {
+		return errors.New("field 'method' is required")
+	} else if len(strings.Trim(*v.Method, " ")) == 0 {
+		return errors.New("field 'method' must not be empty")
+	}
+
+	if v.Endpoint == nil {
+		return errors.New("field 'endpoint' is required")
+	} else if len(strings.Trim(*v.Endpoint, " ")) == 0 {
+		return errors.New("field 'endpoint' must not be empty")
+	}
+	return nil
 }
 
 type SchedulerProcess struct {
