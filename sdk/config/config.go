@@ -46,5 +46,6 @@ var (
 
 	ENVIRONMENT_IS_DOCKER = env.GetBool("ENVIRONMENT_IS_DOCKER", false)
 
-	PYTHON_VERSION = env.GetString("PYTHON_VERSION", "python")
+	PYTHON_VERSION              = env.GetString("PYTHON_VERSION", "python")
+	OPENAPI_GENERATOR_JAVA_PATH = env.GetString("OPENAPI_GENERATOR_JAVA_PATH", "/usr/local/bin/openapi-generator-cli.jar")
 )

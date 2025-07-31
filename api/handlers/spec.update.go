@@ -72,7 +72,7 @@ func (s *HConn) SpecUpdate(c *quick.Ctx) error {
 		})
 	}
 
-	err = rspec.UpdateSpec(ctx, mDB, mspec.UpdateSpecIn{
+	didUpdateSpec, err := rspec.UpdateSpec(ctx, mDB, mspec.UpdateSpecIn{
 		TraceID: objTraceID,
 		Name:    reqBody.Name,
 		Spec:    reqBody.Spec,
@@ -83,9 +83,8 @@ func (s *HConn) SpecUpdate(c *quick.Ctx) error {
 		return c.Status(quick.StatusBadRequest).JSON(mErrors.Errors{Error: err.Error()})
 	}
 
-	if reqBody.Spec != nil {
+	if didUpdateSpec {
 		go rspec.PublishSpec(ctx, zl, s.RabbitMQP, objTraceID)
 	}
-
 	return c.Status(quick.StatusNoContent).JSON(nil)
 }

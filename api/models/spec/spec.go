@@ -222,3 +222,7 @@ type QueueMsg struct {
 type QueueMsgSpecData struct {
 	TraceID string `json:"trace_id"`
 }
+
+type GetSpecOnly struct {
+	Spec string `json:"spec" bson:"spec"`
+}

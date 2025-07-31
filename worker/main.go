@@ -7,6 +7,7 @@ import (
 	connects "github.com/jeffotoni/goscheduler/sdk/connects"
 	mongosdk "github.com/jeffotoni/goscheduler/sdk/mongo"
 	rabbitMQ "github.com/jeffotoni/goscheduler/sdk/rabbitmq/v1"
+	redis "github.com/jeffotoni/goscheduler/sdk/redis/v2"
 	workerconfig "github.com/jeffotoni/goscheduler/worker/config"
 	schedulerprocess "github.com/jeffotoni/goscheduler/worker/scheduler.process"
 	"github.com/jeffotoni/quick"
@@ -38,6 +39,16 @@ func main() {
 	})
 	go cDb.ConnectWithRetry(ctx, mcg)
 
+	rd := redis.New(
+		config.REDIS_ADDR,
+		config.REDIS_PASSWORD,
+		config.REDIS_DB,
+		config.REDIS_POOL,
+		config.GLOGS_WRITE_STDOUT,
+		config.ENVIRONMENT_IS_DOCKER,
+	)
+	go rd.ConnectWithRetry(ctx)
+
 	rmqC := rabbitMQ.New(config.GLOGS_WRITE_STDOUT, config.ENVIRONMENT_IS_DOCKER)
 	go rmqC.ConnectWithRetry(ctx)
 
@@ -48,6 +59,7 @@ func main() {
 		MongoCg:   mcg,
 		RabbitMQC: rmqC,
 		RabbitMQP: rmqP,
+		Redis:     rd,
 	}
 
 	orderHandler := &schedulerprocess.OrderConsumer{

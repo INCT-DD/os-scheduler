@@ -5,60 +5,59 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"strconv"
 
 	openapiclient "filmot/go_client"
 )
 
+// InputData representa a estrutura JSON enviada via stdin
 type InputData struct {
 	Spec             SpecData             `json:"spec"`
 	SchedulerProcess SchedulerProcessData `json:"scheduler_process"`
 }
 
+// SpecData contém as configurações do cliente API
 type SpecData struct {
-	HeadersKeys map[string]interface{}      `json:"headers_keys"`
-	Headers     map[string]interface{}      `json:"headers"`
-	URL         string                      `json:"url"`
-	Endpoints   map[string][]EndpointParams `json:"endpoints"`
+	Headers   map[string]interface{} `json:"headers"`
+	URL       string                 `json:"url"`
+	Endpoints interface{}            `json:"endpoints"`
 }
 
-type EndpointParams struct {
-	Default  interface{}   `json:"default"`
-	Enum     []interface{} `json:"enum"`
-	Name     string        `json:"name"`
-	In       string        `json:"in"`
-	Type     string        `json:"type"`
-	Required bool          `json:"required"`
-}
-
+// SchedulerProcessData contém os parâmetros da execução
 type SchedulerProcessData struct {
 	Method      string                 `json:"method"`
 	Endpoint    string                 `json:"endpoint"`
 	QueryParams map[string]interface{} `json:"query_params"`
 	URLParams   map[string]interface{} `json:"url_params"`
-	ReqBody     map[string]interface{} `json:"req_body"`
+	ReqBody     interface{}            `json:"req_body"`
 }
 
 func main() {
+	// Lê dados JSON do stdin
 	inputData, err := readInputFromStdin()
 	if err != nil {
-		handleError(fmt.Sprintf("Error reading input: %v", err))
+		outputError(fmt.Sprintf("Error reading input: %v", err))
 		return
 	}
 
+	// Configura o cliente OpenAPI
 	configuration := setupConfiguration(inputData.Spec)
 	apiClient := openapiclient.NewAPIClient(configuration)
 
+	// Executa a chamada API baseada no endpoint
 	result, err := executeAPICall(apiClient, inputData.SchedulerProcess)
 	if err != nil {
-		handleError(fmt.Sprintf("Error executing API call: %v", err))
+		outputError(fmt.Sprintf("Error executing API call: %v", err))
 		return
 	}
 
+	// Retorna o resultado como JSON válido
 	fmt.Print(result)
 }
 
+// readInputFromStdin lê e parse o JSON do stdin
 func readInputFromStdin() (*InputData, error) {
 	input, err := io.ReadAll(os.Stdin)
 	if err != nil {
@@ -74,9 +73,11 @@ func readInputFromStdin() (*InputData, error) {
 	return &data, nil
 }
 
+// setupConfiguration configura o cliente OpenAPI com headers e URL
 func setupConfiguration(spec SpecData) *openapiclient.Configuration {
 	configuration := openapiclient.NewConfiguration()
 
+	// Configura a URL base se fornecida
 	if spec.URL != "" {
 		configuration.Servers = openapiclient.ServerConfigurations{
 			{
@@ -85,6 +86,7 @@ func setupConfiguration(spec SpecData) *openapiclient.Configuration {
 		}
 	}
 
+	// Adiciona headers de configuração
 	for key, value := range spec.Headers {
 		if strValue, ok := value.(string); ok {
 			configuration.AddDefaultHeader(key, strValue)
@@ -94,41 +96,43 @@ func setupConfiguration(spec SpecData) *openapiclient.Configuration {
 	return configuration
 }
 
+// executeAPICall executa a chamada apropriada baseada no endpoint
 func executeAPICall(apiClient *openapiclient.APIClient, schedulerProcess SchedulerProcessData) (string, error) {
 	ctx := context.Background()
 
-	switch schedulerProcess.Method {
-	case "GET":
-		switch schedulerProcess.Endpoint {
-		case "/getsearchchannels":
-			return executeChannelSearch(ctx, apiClient, schedulerProcess.QueryParams)
-		case "/getsearchsubtitles":
-			return executeSubtitleSearch(ctx, apiClient, schedulerProcess.QueryParams)
-		default:
-			return "", fmt.Errorf("unsupported endpoint: %s", schedulerProcess.Endpoint)
-		}
+	switch schedulerProcess.Endpoint {
+	case "/getsearchchannels":
+		return executeChannelSearch(ctx, apiClient, schedulerProcess.QueryParams)
+	case "/getsearchsubtitles":
+		return executeSubtitleSearch(ctx, apiClient, schedulerProcess.QueryParams)
 	default:
-		return "", fmt.Errorf("unsupported method: %s", schedulerProcess.Method)
+		return "", fmt.Errorf("unsupported endpoint: %s", schedulerProcess.Endpoint)
 	}
 }
 
+// executeChannelSearch executa busca por canais
 func executeChannelSearch(ctx context.Context, apiClient *openapiclient.APIClient, queryParams map[string]interface{}) (string, error) {
 	request := apiClient.ChannelSearchAPI.GetsearchchannelsGet(ctx)
 
+	// Aplica parâmetros de query
 	if term, exists := queryParams["term"]; exists {
 		if termStr, ok := term.(string); ok {
 			request = request.Term(termStr)
 		}
 	}
 
+	// Executa a requisição
 	resp, r, err := request.Execute()
 	if err != nil {
-		if err.Error() != "undefined response type" && (r.StatusCode < 200 || r.StatusCode >= 300) {
-			return "", fmt.Errorf("API call failed: %v", err)
+		// Trata o caso específico de "undefined response type"
+		if err.Error() == "undefined response type" && r != nil && r.StatusCode >= 200 && r.StatusCode < 300 {
+			return readResponseBody(r)
 		}
+		return "", fmt.Errorf("API call failed: %v", err)
 	}
 	defer r.Body.Close()
 
+	// Se temos uma resposta estruturada, serializa como JSON
 	if resp != nil {
 		respJSON, err := json.Marshal(resp)
 		if err != nil {
@@ -137,23 +141,22 @@ func executeChannelSearch(ctx context.Context, apiClient *openapiclient.APIClien
 		return string(respJSON), nil
 	}
 
-	bodyRes, err := io.ReadAll(r.Body)
-	if err != nil {
-		return "", fmt.Errorf("failed to read response body: %v", err)
-	}
-
-	return string(bodyRes), nil
+	// Caso contrário, lê o corpo da resposta
+	return readResponseBody(r)
 }
 
+// executeSubtitleSearch executa busca por legendas
 func executeSubtitleSearch(ctx context.Context, apiClient *openapiclient.APIClient, queryParams map[string]interface{}) (string, error) {
 	request := apiClient.SubtitleSearchAPI.GetsearchsubtitlesGet(ctx)
 
+	// Parâmetros obrigatórios
 	if query, exists := queryParams["query"]; exists {
 		if queryStr, ok := query.(string); ok {
 			request = request.Query(queryStr)
 		}
 	}
 
+	// Parâmetros opcionais
 	if channel, exists := queryParams["channel"]; exists {
 		if channelStr, ok := channel.(string); ok {
 			request = request.Channel(channelStr)
@@ -274,12 +277,18 @@ func executeSubtitleSearch(ctx context.Context, apiClient *openapiclient.APIClie
 		}
 	}
 
+	// Executa a requisição
 	resp, r, err := request.Execute()
 	if err != nil {
+		// Trata o caso específico de "undefined response type"
+		if err.Error() == "undefined response type" && r != nil && r.StatusCode >= 200 && r.StatusCode < 300 {
+			return readResponseBody(r)
+		}
 		return "", fmt.Errorf("API call failed: %v", err)
 	}
 	defer r.Body.Close()
 
+	// Se temos uma resposta estruturada, serializa como JSON
 	if resp != nil {
 		respJSON, err := json.Marshal(resp)
 		if err != nil {
@@ -288,14 +297,37 @@ func executeSubtitleSearch(ctx context.Context, apiClient *openapiclient.APIClie
 		return string(respJSON), nil
 	}
 
+	// Caso contrário, lê o corpo da resposta
+	return readResponseBody(r)
+}
+
+// readResponseBody lê e processa o corpo da resposta HTTP
+func readResponseBody(r *http.Response) (string, error) {
 	bodyRes, err := io.ReadAll(r.Body)
 	if err != nil {
 		return "", fmt.Errorf("failed to read response body: %v", err)
 	}
 
-	return string(bodyRes), nil
+	// Valida se é JSON válido
+	var jsonCheck interface{}
+	if err := json.Unmarshal(bodyRes, &jsonCheck); err == nil {
+		return string(bodyRes), nil
+	}
+
+	// Se não for JSON válido, retorna como string dentro de um objeto JSON
+	result := map[string]interface{}{
+		"raw_response": string(bodyRes),
+	}
+
+	resultJSON, err := json.Marshal(result)
+	if err != nil {
+		return "", fmt.Errorf("failed to marshal raw response: %v", err)
+	}
+
+	return string(resultJSON), nil
 }
 
+// convertToInt32 converte diferentes tipos para int32
 func convertToInt32(value interface{}) *int32 {
 	switch v := value.(type) {
 	case float64:
@@ -315,7 +347,8 @@ func convertToInt32(value interface{}) *int32 {
 	return nil
 }
 
-func handleError(message string) {
+// outputError envia uma mensagem de erro formatada como JSON
+func outputError(message string) {
 	errorResponse := map[string]interface{}{
 		"error":   true,
 		"message": message,

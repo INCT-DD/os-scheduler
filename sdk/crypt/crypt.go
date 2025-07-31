@@ -4,7 +4,9 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	crand "crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"io"
 )
@@ -85,4 +87,10 @@ func Decrypt(textString string) (string, error) {
 	}
 
 	return string(data), nil
+}
+
+func HashSha256(data []byte) string {
+	hash := sha256.Sum256(data)
+	hashString := hex.EncodeToString(hash[:])
+	return hashString
 }

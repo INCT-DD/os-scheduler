@@ -74,7 +74,7 @@ func (o *OrderConsumer) ProcessMessage(msg amqp091.Delivery) error {
 			return nil
 		}
 	case m.QUEUE_MSG_TYPE_SCHEDULER_PROCESS:
-		err = rscheduler.HandleSchedulerProcess(ctx, zl, o.RabbitMQP, mDB, jQ.TraceID)
+		err = rscheduler.HandleSchedulerProcess(ctx, zl, o.RabbitMQP, mDB, o.Redis, jQ.TraceID)
 		if err != nil {
 			return nil
 		}

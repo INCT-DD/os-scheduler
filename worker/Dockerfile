@@ -1,16 +1,11 @@
 # ---------- Stage 1: Build static Go binary
 FROM golang:1.24 AS builder
 
-# Set working directory
 WORKDIR /app
-
-# Copy all project files
 COPY . .
 
-# Change to worker folder
 WORKDIR /app/worker
 
-# Build statically linked Go binary
 RUN CGO_ENABLED=0 go build \
     -trimpath \
     -ldflags="-s -w" \
@@ -20,56 +15,29 @@ RUN CGO_ENABLED=0 go build \
 # ---------- Stage 2: Minimal runtime with Python and Bash
 FROM debian:bullseye-slim
 
-# Set timezone and Go memory optimization flag
 ENV TZ=America/Sao_Paulo
 ENV GODEBUG=madvdontneed=1
 
-# Install Python, Bash, and timezone info
+ARG OPENAPI_CLI_VERSION=7.6.0
+ENV OPENAPI_CLI_JAR=/usr/local/bin/openapi-generator-cli.jar
+
+# Instalar dependências (Python, Bash, Curl, Java 17, Certificados)
 RUN apt-get update && \
-    apt-get install -y python3 bash tzdata && \
-    apt-get install -y python3-pip && \
-    pip install --upgrade pip && \
-    pip install pyyaml && \
-    pip install requests && \
+    apt-get install -y --no-install-recommends \
+        python3 python3-pip bash tzdata curl ca-certificates openjdk-17-jre-headless && \
+    pip install --no-cache-dir --upgrade pip pyyaml requests && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-# Copy Go binary and timezone data
-COPY --from=builder /go/bin/worker /worker
-# COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
+# Baixar OpenAPI Generator CLI
+RUN curl -L https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/${OPENAPI_CLI_VERSION}/openapi-generator-cli-${OPENAPI_CLI_VERSION}.jar \
+    -o $OPENAPI_CLI_JAR
 
-# Copy Python scripts to the container
+# Copiar binário Go e scripts Python
+COPY --from=builder /go/bin/worker /worker
 COPY worker/python /app/python
 RUN chmod +x /app/python/*.py
 
-# Set working directory if needed (optional)
 WORKDIR /app
-
-# Expose Go app port
 EXPOSE 8081
-
-# Default command: run Go worker binary
 ENTRYPOINT ["/worker"]
-
-
-# FROM golang:1.24 AS builder
-
-# WORKDIR /app
-
-# COPY ../../ ./
-
-# WORKDIR /app/worker
-
-# RUN CGO_ENABLED=0 go build \
-#       -trimpath \
-#       -ldflags="-s -w" \
-#       -o /go/bin/worker \
-#       .
-
-# FROM scratch
-# ENV TZ=America/Sao_Paulo
-# ENV GODEBUG=madvdontneed=1
-# COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
-# COPY --from=builder /go/bin/worker /worker
-# EXPOSE 8081
-# ENTRYPOINT ["/worker"]

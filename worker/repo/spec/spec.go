@@ -48,7 +48,7 @@ func HandleSpec(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, mDB *mongo
 			return err
 		}
 
-		outSpec, err := createYaml(specData.Name, specData.Spec)
+		outSpec, err := createYaml(specData.TraceID, specData.Spec)
 		if err != nil {
 			err1 := setStatusError(ctx, mDB, specData.TraceID, mspec.SPEC_STATUS_ERROR, err.Error())
 			if err1 != nil {
@@ -66,7 +66,7 @@ func HandleSpec(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, mDB *mongo
 			return err
 		}
 
-		_, err = generateClient(specData.Name)
+		_, err = generateClient(specData.TraceID)
 		if err != nil {
 			err1 := setStatusError(ctx, mDB, specData.TraceID, mspec.SPEC_STATUS_ERROR, err.Error())
 			if err1 != nil {
@@ -164,13 +164,13 @@ func setStatusError(ctx context.Context, mongoMain *mongo.Database, traceID, sta
 	return nil
 }
 
-func createYaml(name, spec string) (parsed map[string]interface{}, err error) {
+func createYaml(traceID, spec string) (parsed map[string]interface{}, err error) {
 	specRaw, err := crypt.Decode64String(spec)
 	if err != nil {
 		return
 	}
 
-	filename := fmts.ConcatStr("client/", name, "/spec.yaml")
+	filename := fmts.ConcatStr("client/", traceID, "/spec.yaml")
 
 	dir := filepath.Dir(filename)
 	err = os.MkdirAll(dir, 0755)
@@ -207,10 +207,10 @@ func createYaml(name, spec string) (parsed map[string]interface{}, err error) {
 	return parsed, nil
 }
 
-func generateClient(clientName string) (parsed interface{}, err error) {
-	javaFilePath := "java/openapi-generator-cli.jar"
-	specPath := fmts.ConcatStr("client/", clientName, "/spec.yaml")
-	destPath := fmts.ConcatStr("client/", clientName, "/go_client")
+func generateClient(traceID string) (parsed interface{}, err error) {
+	javaFilePath := config.OPENAPI_GENERATOR_JAVA_PATH
+	specPath := fmts.ConcatStr("client/", traceID, "/spec.yaml")
+	destPath := fmts.ConcatStr("client/", traceID, "/go_client")
 
 	cmd := exec.Command(
 		"java", "-jar", javaFilePath, "generate",

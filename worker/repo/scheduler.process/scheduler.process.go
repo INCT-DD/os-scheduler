@@ -5,7 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"os/exec"
+	"strings"
 	"time"
 
 	mscheduler "github.com/jeffotoni/goscheduler/api/models/scheduler"
@@ -15,6 +17,7 @@ import (
 	"github.com/jeffotoni/goscheduler/sdk/fmts"
 	z "github.com/jeffotoni/goscheduler/sdk/glogs"
 	rabbitMQ "github.com/jeffotoni/goscheduler/sdk/rabbitmq/v1"
+	redis "github.com/jeffotoni/goscheduler/sdk/redis/v2"
 	m "github.com/jeffotoni/goscheduler/worker/models"
 	"github.com/jeffotoni/quick/glog"
 	"go.mongodb.org/mongo-driver/bson"
@@ -22,7 +25,7 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-func HandleSchedulerProcess(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, mDB *mongo.Database, traceID string) (err error) {
+func HandleSchedulerProcess(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, mDB *mongo.Database, rd *redis.RedisConn, traceID string) (err error) {
 	logData := make(map[string]interface{})
 	logData["trace_id"] = glog.GetCtx(ctx, config.API_HEADER_TRACE_ID_KEY)
 	logData["scheduler_process_trace_id"] = traceID
@@ -47,6 +50,38 @@ func HandleSchedulerProcess(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn
 		return err
 	}
 
+	if len(sp.Method) == 0 {
+		err = errors.New("field 'method' is required and it is missing in this scheduler process")
+
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
+		return err
+	}
+
+	if len(sp.Endpoint) == 0 {
+		err = errors.New("field 'endpoint' is required and it is missing in this scheduler process")
+
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
+		return err
+	}
+
+	respCache, err := getResponseFromRedis(ctx, rd, sp)
+	if err != nil {
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
+		return err
+	}
+
+	if len(respCache) > 0 {
+		go publishResponse(zl, rmqP, sp.TraceID, respCache)
+
+		// Success
+		err = setStatus(ctx, mDB, sp.TraceID, mscheduler.SCHEDULER_PROCESS_STATUS_SUCCESS)
+		if err != nil {
+			z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
+			return
+		}
+		return nil
+	}
+
 	spec, err := getSpecByName(ctx, mDB, sp.Service)
 	if err != nil {
 		err1 := setStatusError(ctx, mDB, traceID, mscheduler.SCHEDULER_PROCESS_STATUS_ERROR, err.Error())
@@ -62,7 +97,7 @@ func HandleSchedulerProcess(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn
 	logData["spec_trace_id"] = spec.TraceID
 
 	if spec.Status.Status == mspec.SPEC_STATUS_SUCCESS {
-		err = execCommand(ctx, zl, rmqP, sp, spec)
+		err = execCommand(ctx, zl, rmqP, rd, sp, spec)
 		if err != nil {
 			err1 := setStatusError(ctx, mDB, traceID, mscheduler.SCHEDULER_PROCESS_STATUS_ERROR, err.Error())
 			if err1 != nil {
@@ -175,7 +210,7 @@ func setStatusError(ctx context.Context, mongoMain *mongo.Database, traceID, sta
 	return nil
 }
 
-func execCommand(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, schedulerProcess *mscheduler.SchedulerProcessDB, spec *mspec.SpecDB) (err error) {
+func execCommand(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, rd *redis.RedisConn, schedulerProcess *mscheduler.SchedulerProcessDB, spec *mspec.SpecDB) (err error) {
 	if len(spec.Client.Endpoints) == 0 {
 		err = errors.New("spec client was not correctly configured, there are no endpoints")
 		return
@@ -217,14 +252,16 @@ func execCommand(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, scheduler
 	// 	"python/exec_command.py",
 	// )
 
-	cmd := exec.Command(
-		"go",
-		"run",
-		"main.go",
-	)
+	// cmd := exec.Command(
+	// 	"go",
+	// 	"run",
+	// 	"main.go",
+	// )
+
+	cmd := exec.Command("./client")
 
 	// cmd.Dir is required when executing command with Go
-	cmd.Dir = fmts.ConcatStr("client/", spec.Name)
+	cmd.Dir = fmts.ConcatStr("client/", spec.TraceID, "/bin")
 
 	cmd.Stdin = bytes.NewReader(dataB)
 
@@ -247,30 +284,36 @@ func execCommand(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, scheduler
 		return
 	}
 
-	go publishResponse(zl, rmqP, schedulerProcess.TraceID, parsed)
-
-	return
-}
-
-func publishResponse(zl z.Log, rmqP *rabbitMQ.MQConn, traceID string, data interface{}) {
-	if err := rmqP.CheckConn(); err != nil {
-		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: data})
-		return
-	}
-
-	dataB, err := json.Marshal(&data)
+	parsedB, err := json.Marshal(&parsed)
 	if err != nil {
 		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: data})
 		return
 	}
 
-	data64 := crypt.Encode64String(string(dataB))
+	data64 := crypt.Encode64String(string(parsedB))
+
+	err = setCacheResponse(ctx, rd, schedulerProcess, data64)
+	if err != nil {
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
+		return
+	}
+
+	go publishResponse(zl, rmqP, schedulerProcess.TraceID, data64)
+
+	return
+}
+
+func publishResponse(zl z.Log, rmqP *rabbitMQ.MQConn, traceID string, data string) {
+	if err := rmqP.CheckConn(); err != nil {
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: data})
+		return
+	}
 
 	msg := m.QueueMsg{
 		TraceID:   traceID,
 		Type:      m.QUEUE_MSG_TYPE_SCHEDULER_PROCESS_RESPONSE,
 		Timestamp: time.Now(),
-		Data:      data64,
+		Data:      data,
 	}
 
 	msgB, err := json.Marshal(&msg)
@@ -284,4 +327,70 @@ func publishResponse(zl z.Log, rmqP *rabbitMQ.MQConn, traceID string, data inter
 		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: data})
 		return
 	}
+}
+
+func setCacheResponse(ctx context.Context, rd *redis.RedisConn, sp *mscheduler.SchedulerProcessDB, data string) error {
+	if strings.ToUpper(sp.Method) != "GET" {
+		return nil
+	}
+
+	if err := rd.CheckConn(); err != nil {
+		return err
+	}
+
+	spHash := getSchedulerProcessResponseHash(sp)
+
+	redisKey := fmts.Concat("scheduler_process_response_", spHash)
+	err := rd.Set(redisKey, data, time.Duration(time.Hour*336)) // 336 Hours -> 2 weeks
+	if err != nil {
+		if !errors.Is(err, context.DeadlineExceeded) {
+			return err
+		}
+	}
+	return nil
+}
+
+func getSchedulerProcessResponseHash(sp *mscheduler.SchedulerProcessDB) string {
+	values := url.Values{}
+
+	values.Add("service", sp.Service)
+	values.Add("endpoint", sp.Endpoint)
+
+	if len(sp.QueryParams) > 0 {
+		for key, value := range sp.QueryParams {
+			values.Add(key, fmts.Concat("", value))
+		}
+	}
+
+	if len(sp.UrlParams) > 0 {
+		for key, value := range sp.UrlParams {
+			values.Add(key, fmts.Concat("", value))
+		}
+	}
+
+	queryString := values.Encode()
+	if len(queryString) == 0 {
+		return "null"
+	}
+	return crypt.HashSha256([]byte(queryString))
+}
+
+func getResponseFromRedis(ctx context.Context, rd *redis.RedisConn, sp *mscheduler.SchedulerProcessDB) (resp string, err error) {
+	if strings.ToUpper(sp.Method) != "GET" {
+		return "", nil
+	}
+
+	if err := rd.CheckConn(); err != nil {
+		return "", err
+	}
+
+	spHash := getSchedulerProcessResponseHash(sp)
+
+	redisKey := fmts.Concat("scheduler_process_response_", spHash)
+	if resJson, err := rd.Get(redisKey); err == nil {
+		if len(resJson) > 0 {
+			return resJson, nil
+		}
+	}
+	return "", nil
 }

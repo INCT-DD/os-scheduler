@@ -28,13 +28,7 @@ func HandleSchedulerProcessResponse(ctx context.Context, zl z.Log, mDB *mongo.Da
 
 	logData["scheduler_process_trace_id"] = traceID
 
-	sp, err := getSchedulerProcess(ctx, mDB, traceID)
-	if err != nil {
-		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
-		return err
-	}
-
-	err = updateResponse(ctx, mDB, sp.TraceID, data)
+	err = updateResponse(ctx, mDB, traceID, data)
 	if err != nil {
 		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
 		return
