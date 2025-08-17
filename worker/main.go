@@ -66,7 +66,7 @@ func main() {
 		HConn: sConn,
 	}
 
-	workers := 5 // Define 5 workers concurrent
+	workers := 2 // Define 5 workers concurrent
 	go rmqC.Consumer(ctx, config.RABBITMQ_QUEUE_NAME, config.RABBITMQ_CONSUMER_TAG, workers, orderHandler)
 
 	q.Get("/v1/worker/ping", func(c *quick.Ctx) error {

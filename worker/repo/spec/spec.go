@@ -33,6 +33,13 @@ func HandleSpec(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, mDB *mongo
 		return
 	}
 
+	// In progress
+	err = setStatus(ctx, mDB, traceID, mspec.SPEC_STATUS_IN_PROGRESS)
+	if err != nil {
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
+		return err
+	}
+
 	specData, err := getSpec(ctx, mDB, traceID)
 	if err != nil {
 		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
@@ -41,12 +48,6 @@ func HandleSpec(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, mDB *mongo
 
 	if len(specData.TraceID) > 0 {
 		logData["spec_trace_id"] = specData.TraceID
-
-		err = setStatus(ctx, mDB, specData.TraceID, mspec.SPEC_STATUS_IN_PROGRESS)
-		if err != nil {
-			z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
-			return err
-		}
 
 		outSpec, err := createYaml(specData.TraceID, specData.Spec)
 		if err != nil {
@@ -60,6 +61,7 @@ func HandleSpec(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, mDB *mongo
 			return err
 		}
 
+		// Ready YAML
 		err = setStatus(ctx, mDB, specData.TraceID, mspec.SPEC_STATUS_READY_YAML)
 		if err != nil {
 			z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
@@ -78,6 +80,7 @@ func HandleSpec(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, mDB *mongo
 			return err
 		}
 
+		// Ready client
 		err = updateSpecClient(ctx, mDB, specData.TraceID, outSpec)
 		if err != nil {
 			err1 := setStatusError(ctx, mDB, specData.TraceID, mspec.SPEC_STATUS_ERROR, err.Error())
@@ -192,10 +195,10 @@ func createYaml(traceID, spec string) (parsed map[string]interface{}, err error)
 		return
 	}
 
-	cmd := exec.Command(config.PYTHON_VERSION, "python/generate_client.py", filename)
+	cmd := exec.Command(config.PYTHON_VERSION, "python/get_data_spec.py", filename)
 	output, err := cmd.CombinedOutput()
 	if err != nil {
-		err = errors.New(fmts.ConcatStr("failed to execute python/generate_client.py script: ", err.Error(), " - ", string(output)))
+		err = errors.New(fmts.ConcatStr("failed to execute python/get_data_spec.py script: ", err.Error(), " - ", string(output)))
 		return
 	}
 

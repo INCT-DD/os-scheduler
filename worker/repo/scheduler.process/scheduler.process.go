@@ -37,6 +37,13 @@ func HandleSchedulerProcess(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn
 		return
 	}
 
+	// In progress
+	err = setStatus(ctx, mDB, traceID, mscheduler.SCHEDULER_PROCESS_STATUS_IN_PROGRESS)
+	if err != nil {
+		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
+		return
+	}
+
 	sp, err := getSchedulerProcess(ctx, mDB, traceID)
 	if err != nil {
 		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
@@ -270,7 +277,7 @@ func execCommand(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, rd *redis
 		logData["log_error"] = string(output)
 		z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
 
-		err = errors.New(fmts.ConcatStr("failed to execute the script: ", err.Error()))
+		err = errors.New(fmts.ConcatStr("failed to execute the script (main.go): client/", spec.TraceID, "/bin/client", err.Error()))
 		return
 	}
 

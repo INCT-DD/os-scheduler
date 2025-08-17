@@ -56,7 +56,7 @@ var specStatusMap map[string]SpecStatus = map[string]SpecStatus{
 	SPEC_STATUS_READY_CLIENT: {
 		Status:  SPEC_STATUS_READY_CLIENT,
 		Message: "The client code has been generated.",
-		Step:    []string{SPEC_STATUS_STEP_API, SPEC_STATUS_STEP_WORKER, SPEC_STATUS_STEP_QUERY_YAML},
+		Step:    []string{SPEC_STATUS_STEP_API, SPEC_STATUS_STEP_WORKER, SPEC_STATUS_STEP_QUERY_YAML, SPEC_STATUS_STEP_CLIENT},
 	},
 	SPEC_STATUS_SUCCESS: {
 		Status:  SPEC_STATUS_SUCCESS,
