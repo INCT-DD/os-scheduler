@@ -49,6 +49,18 @@ func (s *HConn) SpecGetOne(c *quick.Ctx) error {
 		}
 	}
 
+	clientParam := c.QueryParam("client")
+	shouldReturnClient := false
+	if len(clientParam) > 0 {
+		shouldReturnClient, err = strconv.ParseBool(clientParam)
+		if err != nil {
+			errMsg = "query param 'client' is not valid"
+
+			z.Error(zl, z.LogData{Msg: fmts.ConcatStr(errMsg, " - ", err.Error()), Code: quick.StatusBadRequest})
+			return c.Status(quick.StatusBadRequest).JSON(mErrors.Errors{Error: errMsg})
+		}
+	}
+
 	objTraceID := c.Param("id")
 	if len(objTraceID) == 0 {
 		errMsg = "param 'id' is required"
@@ -61,8 +73,9 @@ func (s *HConn) SpecGetOne(c *quick.Ctx) error {
 	}
 
 	out, err := rspec.ReadSpec(ctx, mDB, s.Redis, mspec.GetOneSpecIn{
-		TraceID:          objTraceID,
-		ShouldReturnSpec: shouldReturnSpec,
+		TraceID:            objTraceID,
+		ShouldReturnSpec:   shouldReturnSpec,
+		ShouldReturnClient: shouldReturnClient,
 	})
 	if err != nil {
 		z.Error(zl, z.LogData{Msg: err.Error(), Code: quick.StatusBadRequest})

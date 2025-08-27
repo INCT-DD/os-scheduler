@@ -3,61 +3,72 @@ package env
 import (
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
-func GetInt(name string, defaultValue int) int {
-	e := os.Getenv(name)
-	if len(e) > 0 {
-		if val, ok := strconv.Atoi(e); ok == nil {
-			return val
-		}
-		// println("Error Parse value [", e, "]")
+func lookup(key string) (string, bool) {
+	v, ok := os.LookupEnv(key)
+	if !ok {
+		return "", false
 	}
-	return defaultValue
+	return strings.TrimSpace(v), v != ""
 }
 
-func GetInt64(name string, defaultValue int64) int64 {
-	e := os.Getenv(name)
-	if len(e) > 0 {
-		if val, ok := strconv.Atoi(e); ok == nil {
-			return int64(val)
+func GetInt(name string, def int) int {
+	if s, ok := lookup(name); ok && s != "" {
+		// ParseInt avoids 32-bit overflow issues when casting
+		if n, err := strconv.ParseInt(s, 10, 0); err == nil {
+			return int(n)
 		}
-		// println("Error Parse value [", e, "]")
 	}
-	return defaultValue
+	return def
 }
 
-// 1000000000 = 1s
-// 1000000 = 1ms
-// Default em Millesecond
-func GetDuration(name string, defaultValue time.Duration) time.Duration {
-	e := os.Getenv(name)
-	if len(e) > 0 {
-		if val, ok := strconv.Atoi(e); ok == nil {
-			return time.Duration(int64(val)) * time.Millisecond
+func GetInt64(name string, def int64) int64 {
+	if s, ok := lookup(name); ok && s != "" {
+		if n, err := strconv.ParseInt(s, 10, 64); err == nil {
+			return n
 		}
-		// println("Error Parse value [", e, "]")
 	}
-	return defaultValue
+	return def
 }
 
-func GetString(name string, defaultValue string) (e string) {
-	e = os.Getenv(name)
-	if len(e) > 0 {
-		return
+// GetDuration now keeps backward compatibility with integer values in milliseconds.
+// If the value contains a unit letter, it accepts Go's native duration format, like "250ms", "2s", "1m".
+// Examples:
+//
+//	"1500"   -> 1500ms
+//	"2s"     -> 2 seconds
+//	"750ms"  -> 750 milliseconds
+func GetDuration(name string, def time.Duration) time.Duration {
+	if s, ok := lookup(name); ok && s != "" {
+		// If contains a unit, try time.ParseDuration first
+		if strings.IndexFunc(s, func(r rune) bool { return r < '0' || r > '9' }) != -1 {
+			if d, err := time.ParseDuration(s); err == nil {
+				return d
+			}
+		}
+		// Fallback to integer milliseconds
+		if n, err := strconv.ParseInt(s, 10, 64); err == nil {
+			return time.Duration(n) * time.Millisecond
+		}
 	}
-	e = defaultValue
-	return
+	return def
 }
 
-func GetBool(name string, defaultValue bool) bool {
-	e := os.Getenv(name)
-	if len(e) > 0 {
-		if val, ok := strconv.ParseBool(e); ok == nil {
-			return val
-		}
-		// println("found value ", e, " but could not parse to boolean")
+func GetString(name string, def string) string {
+	if s, ok := lookup(name); ok && s != "" {
+		return s
 	}
-	return defaultValue
+	return def
+}
+
+func GetBool(name string, def bool) bool {
+	if s, ok := lookup(name); ok && s != "" {
+		if v, err := strconv.ParseBool(s); err == nil {
+			return v
+		}
+	}
+	return def
 }

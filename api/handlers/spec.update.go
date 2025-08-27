@@ -85,6 +85,8 @@ func (s *HConn) SpecUpdate(c *quick.Ctx) error {
 
 	if didUpdateSpec {
 		go rspec.PublishSpec(ctx, zl, s.RabbitMQP, objTraceID)
+	} else {
+		go rspec.PublishSpecUpdate(ctx, zl, s.RabbitMQP, objTraceID)
 	}
 	return c.Status(quick.StatusNoContent).JSON(nil)
 }

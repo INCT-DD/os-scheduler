@@ -51,10 +51,11 @@ goscheduler/
 │   ├── client/
 │   │   └── {trace_id}/
 │   │      └── bin/
-│   │          └── client
+│   │      │   └── client
 │   │      └── go_client/
 │   │      └── main.go
 │   │      └── scheduler.process.go
+│   │      └── service.metadata.yaml
 │   │      └── spec.yaml
 │   ├── config/
 │   ├── java/
@@ -478,9 +479,9 @@ This endpoint returns the status and the steps of the process of a **Spec**.
 
 #### Get Spec by ID
 
-[GET] /v1/api/spec/{trace_id}?spec=true
+[GET] /v1/api/spec/{trace_id}?spec=true&client=true
 
-This endpoint returns a **Spec** by its Trace ID. The spec query param can be used to specify what is returned.
+This endpoint returns a **Spec** by its Trace ID. The spec and client query param can be used to specify what is returned.
 
 **Params:**
 
@@ -488,6 +489,7 @@ This endpoint returns a **Spec** by its Trace ID. The spec query param can be us
 | ---- | ---- | -------- | ----------- |
 | `trace_id` | string | Yes | Trace ID of the spec |
 | `spec` | boolean | No | Use this query param to return the base64-encoded string of the OpenAPI `.yaml` **Spec**  definition file of the client. (Default value: `false`) |
+| `client` | boolean | No | Use this query param to return the URL, endpoints and servers of the client. (Default value: `false`) |
 
 **Response:**
 
@@ -495,22 +497,66 @@ This endpoint returns a **Spec** by its Trace ID. The spec query param can be us
 
 ```json
 {
-  "trace_id": "liTsN5cS3JHrVoYW",
-  "created_at": "2025-07-29T17:21:56.733Z",
-  "updated_at": "2025-07-29T18:23:05.504Z",
+  "trace_id": "0iNULRtUjwi8DJoz",
+  "created_at": "2025-08-26T12:11:49.226Z",
+  "updated_at": "2025-08-26T14:04:22.302Z",
   "name": "filmot",
   "status": {
-    "status": "WAITING",
-    "message": "The spec has been created and it is now waiting to be processed.",
+    "status": "SUCCESS",
+    "message": "The spec has been completed successfully.",
     "step": [
-      "Received in the API"
+      "Received in the API",
+      "Received in the worker",
+      "Spec YAML file generated",
+      "Client code generated (not reviewed)",
+      "Client code generated and reviewed"
     ]
   },
+  "client": {
+    "endpoints": {
+      "GET /getsearchchannels": [
+        {
+          "default": null,
+          "enum": null,
+          "name": "term",
+          "in": "query",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "GET /getsearchsubtitles": [
+        {
+          "default": null,
+          "enum": null,
+          "name": "query",
+          "in": "query",
+          "type": "string",
+          "required": true
+        },
+        {
+          "default": null,
+          "enum": null,
+          "name": "channel",
+          "in": "query",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    "headers": [
+      "x-rapidapi-key",
+      "x-rapidapi-host"
+    ],
+    "servers": [
+      "https://filmot-tube-metadata-archive.p.rapidapi.com"
+    ],
+    "url": "https://filmot-tube-metadata-archive.p.rapidapi.com"
+  },
+  "spec": "b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K",
   "headers": {
     "x-rapidapi-host": "filmot-tube-metadata-archive.p.rapidapi.com",
     "x-rapidapi-key": "THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB"
-  },
-  "spec": "b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K"
+  }
 }
 ```
 
@@ -518,7 +564,7 @@ This endpoint returns a **Spec** by its Trace ID. The spec query param can be us
 
 [PUT] /v1/api/spec/{trace_id}
 
-This endpoint receives a **Spec** payload, validates that the fields sent are correctly formatted. If the validation passes, the **Spec** fields sent will be updated on MongoDB. If the spec field was sent, the API checks if it is different than the existing one using a 64-character hash algorithm. If spec is different, the status will be changed again to `WAITING` and the **Spec** unique indentifier (Trace ID) is published on a RabbitMQ queue. A worker then consumes this queue, process the **Spec** and generates the client code asynchronously.
+This endpoint receives a **Spec** payload, validates that the fields sent are correctly formatted. If the validation passes, the **Spec** fields sent will be updated on MongoDB. If the spec field was sent, the API checks if it is different than the existing one using a 64-character hash algorithm. If spec is different, the status will be changed again to `WAITING` and the **Spec** unique indentifier (Trace ID) is published on a RabbitMQ queue. If spec is the same, the **Spec** unique identifier (Trace ID) is published on a different RabbitMQ queue, where the `service.metadata.yaml` file will be updated with the changes. A worker then consumes this queue, process the **Spec** and generates the client code asynchronously.
 
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
@@ -566,9 +612,9 @@ This endpoint removes a **Spec** and saves its data on another MongoDB collectio
 
 #### Get All Specs
 
-[GET] /v1/api/spec/{offset}/{limit}
+[GET] /v1/api/spec/{offset}/{limit}?spec=true&client=true
 
-This endpoint returns a list of **Spec**. Offset and limit URL params can be used to specify the data that gets returned.
+This endpoint returns a list of **Spec**. Offset and limit URL params can be used to specify the data that gets returned. The spec and client query param can be used to specify what is returned.
 
 **Params:**
 
@@ -576,6 +622,8 @@ This endpoint returns a list of **Spec**. Offset and limit URL params can be use
 | ---- | ---- | -------- | ----------- |
 | `offset` | int | Yes | Starting point to retrieve the results. (Default value: `0`) |
 | `limit` | int | Yes | The maximum number of results to display per request. (Default value: `100`) |
+| `spec` | boolean | No | Use this query param to return the base64-encoded string of the OpenAPI `.yaml` **Spec**  definition file of the client. (Default value: `false`) |
+| `client` | boolean | No | Use this query param to return the URL, endpoints and servers of the client. (Default value: `false`) |
 
 **Response:**
 ```json
@@ -599,6 +647,46 @@ This endpoint returns a list of **Spec**. Offset and limit URL params can be use
                 ]
             },
             "spec": "b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K",
+            "client": {
+                "endpoints": {
+                    "GET /getsearchchannels": [
+                        {
+                            "default": null,
+                            "enum": null,
+                            "name": "term",
+                            "in": "query",
+                            "type": "string",
+                            "required": true
+                        }
+                    ],
+                    "GET /getsearchsubtitles": [
+                        {
+                            "default": null,
+                            "enum": null,
+                            "name": "query",
+                            "in": "query",
+                            "type": "string",
+                            "required": true
+                        },
+                        {
+                            "default": null,
+                            "enum": null,
+                            "name": "channel",
+                            "in": "query",
+                            "type": "string",
+                            "required": false
+                        }
+                    ]
+                },
+                "headers": [
+                    "x-rapidapi-key",
+                    "x-rapidapi-host"
+                ],
+                "servers": [
+                    "https://filmot-tube-metadata-archive.p.rapidapi.com"
+                ],
+                "url": "https://filmot-tube-metadata-archive.p.rapidapi.com"
+            },
             "headers": {
                 "x-rapidapi-host": "filmot-tube-metadata-archive.p.rapidapi.com",
                 "x-rapidapi-key": "THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB"
@@ -621,6 +709,46 @@ This endpoint returns a list of **Spec**. Offset and limit URL params can be use
                 ]
             },
             "spec": "b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogQVBJCiAgdmVyc2lvbjogMS4wLjAKICBjb250YWN0OiB7fQpzZXJ2ZXJzOiBbXQpwYXRoczoge30KdGFnczogW10K",
+            "client": {
+                "endpoints": {
+                    "GET /getsearchchannels": [
+                        {
+                            "default": null,
+                            "enum": null,
+                            "name": "term",
+                            "in": "query",
+                            "type": "string",
+                            "required": true
+                        }
+                    ],
+                    "GET /getsearchsubtitles": [
+                        {
+                            "default": null,
+                            "enum": null,
+                            "name": "query",
+                            "in": "query",
+                            "type": "string",
+                            "required": true
+                        },
+                        {
+                            "default": null,
+                            "enum": null,
+                            "name": "channel",
+                            "in": "query",
+                            "type": "string",
+                            "required": false
+                        }
+                    ]
+                },
+                "headers": [
+                    "x-rapidapi-key",
+                    "x-rapidapi-host"
+                ],
+                "servers": [
+                    "https://filmot-tube-metadata-archive.p.rapidapi.com"
+                ],
+                "url": "https://filmot-tube-metadata-archive.p.rapidapi.com"
+            },
             "headers": {
                 "x-rapidapi-host": "filmot-tube-metadata-archive.p.rapidapi.com",
                 "x-rapidapi-key": "THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB"
@@ -643,6 +771,7 @@ This endpoint receives a **Scheduler Process** payload, validates that all requi
 | `service` | string | Yes | The name that identifies the **Spec** the client wants to make a request. |
 | `endpoint` | string | Yes | The endpoint to make the request. |
 | `method` | string | Yes | Method of the endpoint of the request. |
+| `headers` | Object | No | A key-value pair of all the Headers to be sent in the request. |
 | `query_params` | Object | No | A key-value pair of the query params of the request. |
 | `url_params` | Object | No | A key-value pair of the URL params of the request. |
 | `req_body` | any | No | Payload body of the request. |
@@ -654,6 +783,10 @@ This endpoint receives a **Scheduler Process** payload, validates that all requi
   "service": "Filmot",
   "endpoint": "/getsearchsubtitles",
   "method": "GET",
+  "headers": {
+    "x-rapidapi-host": "filmot-tube-metadata-archive.p.rapidapi.com",
+    "x-rapidapi-key": "THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB"
+  },
   "query_params": {
     "query": "hello world",
     "channel": "Technology Explained",
@@ -799,6 +932,10 @@ This endpoint returns a **Scheduler Process** by its Trace ID. This endpoint doe
   "service": "filmot",
   "method": "GET",
   "endpoint": "/getsearchchannels",
+  "headers": {
+    "x-rapidapi-host": "filmot-tube-metadata-archive.p.rapidapi.com",
+    "x-rapidapi-key": "THEi6IKsE3mshLA9rbwj6DMQLAI1p1BHU0qjsn1xqbzwX5ArMB"
+  },
   "query_params": {
     "term": "Science Channel"
   },
@@ -955,10 +1092,11 @@ Defines the type of the output of the log. (Values `json`, `text`)
 3. API publishes the Trace ID of the Spec to RabbitMQ queue.
 4. Worker consumes Trace ID of the Spec from RabbitMQ queue.
 5. Worker calls a python script `get_data_spec.py` to generate `spec.yaml` file for that client.
-6. Worker executes a Java binary file `openapi-generator-cli.jar` to generate `client_go/*` directory for that Spec using the `spec.yaml` file generated in Step 5.
-7. Worker saves the generated client data on MongoDB.
-8. Worker publishes Trace ID to another RabbitMQ queue.
-9. Worker consumes Trace ID and the `main.go` file with all requests for that client [will be generated using AI](#generate-main-script-using-ai) or be generated manually.
+6. Worker generates the `service.metadata.yaml` file with metadata for that client.
+7. Worker executes a Java binary file `openapi-generator-cli.jar` to generate `client_go/*` directory for that Spec using the `spec.yaml` file generated in Step 5.
+8. Worker saves the generated client data on MongoDB.
+9. Worker publishes Trace ID to another RabbitMQ queue.
+10. Worker consumes Trace ID and the `main.go` file with all requests for that client [will be generated using AI](#generate-main-script-using-ai) or be generated manually.
 
 ```properties
 1. Client sends a request to the API.
@@ -979,17 +1117,19 @@ Defines the type of the output of the log. (Values `json`, `text`)
 |
 5. Worker calls a python script `get_data_spec.py` to generate `spec.yaml` file for that client.
 |
-# Spec status: READY_SPEC
+6. Worker generates the `service.metadata.yaml` file with metadata for that client.
 |
-6. Worker executes a Java binary file `openapi-generator-cli.jar` to generate `client_go/*` directory for that Spec using the spec.yaml file generated in Step 6.
+# Spec status: READY_YAML
 |
-7. Worker saves the generated client data on MongoDB.
+7. Worker executes a Java binary file `openapi-generator-cli.jar` to generate `client_go/*` directory for that Spec using the spec.yaml file generated in Step 5.
+|
+8. Worker saves the generated client data on MongoDB.
 |
 # Spec status: READY_CLIENT
 |
-8. Worker publishes Trace ID to another RabbitMQ queue.
+9. Worker publishes Trace ID to another RabbitMQ queue.
 |
-9. Worker consumes Trace ID and the `main.go` file with all requests for that client will be generated using AI or be generated manually (Read the README.md of code generated)
+10. Worker consumes Trace ID and the `main.go` file with all requests for that client will be generated using AI or be generated manually (Read the README.md of code generated)
 |
 # Spec status: SUCCESS
 ```
@@ -1006,12 +1146,13 @@ flowchart TD
     E --> F
 
     F -->|Spec status: IN_PROGRESS| G[Worker runs get_data_spec.py to produce spec.yaml]
-    G -->|Spec status: READY_SPEC| H[Worker executes openapi-generator-cli.jar to generate client_go/*]
-    H --> I[Worker saves generated client data to MongoDB]
-    I -->|Spec status: READY_CLIENT| J[Worker publishes Trace ID to another RabbitMQ queue]
-    J --> K[Worker consumes Trace ID]
-    K --> L[Worker generates main.go using AI or manual method]
-    L -->|Spec status: SUCCESS| M[Process complete]
+    G --> H[Worker generates the service.metadata.yaml file with metadata]
+    H -->|Spec status: READY_YAML| I[Worker executes openapi-generator-cli.jar to generate client_go/*]
+    I --> J[Worker saves generated client data to MongoDB]
+    J -->|Spec status: READY_CLIENT| K[Worker publishes Trace ID to another RabbitMQ queue]
+    K --> L[Worker consumes Trace ID]
+    L --> M[Worker generates main.go using AI or manual method]
+    M -->|Spec status: SUCCESS| N[Process complete]
 ```
 
 ### Generate Main Script Using AI
@@ -1019,8 +1160,7 @@ flowchart TD
 The `main.go` script file with all requests for a client will be generated by AI using the following prompt:
 
 ```text
-Implement the main.go file, which receives a spec and a scheduler process as parameters to execute an API call. 
-The API calls will be made using a Go lib generated by the OpenAPIGeneratorCli program. It is located in the client_go/ folder. The details of how the main.go file will be executed are in the scheduler.process.go file, where cmd.Stdin is used to pass parameters and execute using exec.Command. The main.go file has a readInputFromStdin function used to read the parameters sent by cmd.Stdin. The goal is to understand the functions of the generated lib code and use them to implement all the spec's API endpoint calls in the main.go file, which will be called by scheduler.process.go. Don't worry about generating the binary; just implement main.go. At the end, return example test calls using the format "echo '{"spec":{...}, "scheduler_process":{...}}' | go run main.go"
+Implement the main.go file, which receives a spec and a scheduler process as parameters to execute an API call. The API calls will be made using a Go lib generated by the OpenAPIGeneratorCli program. It is located in the client_go/ folder. The details of how the main.go file will be executed are in the scheduler.process.go file, where cmd.Stdin is used to pass parameters and execute using exec.Command. The main.go file has a readInputFromStdin function used to read the parameters sent by cmd.Stdin. The goal is to understand the functions of the generated lib code and use them to implement all the spec's API endpoint calls in the main.go file, which will be called by scheduler.process.go. For the requests in main.go, use NewRequestWithContext passing a context.WithTimeout configured to 1 hour. Make sure to check the imports in the main.go file. To import the functions of the generated lib, use "module_name/client_go" where module_name is the unique name of the Spec. Execute `go mod init <module_name>` and `go mod tidy` to get the client ready to be used. Inside the client_go folder from the client code generated, remove go.mod and go.sum files, remove the ".openapi-generator" and "test" folders to avoid import errors. After the main.go is ready, generate the binary with the name "client" and move it so that the binary file path is bin/client. Return example test calls using the format "echo '{"spec":{...}, "scheduler_process":{...}}' | ./bin/client"
 ```
 
 The `main.go`, `scheduler.process.go` and the other files can be found in these directories:
@@ -1106,7 +1246,26 @@ client/
 │   ├── go.sum
 │   ├── main.go
 │   ├── scheduler.process.go
+│   ├── service.metadata.yaml
 │   └── spec.yaml
+```
+
+**Metadata of a Spec:**
+
+The metadata of a Spec can be found in the `client/{TRACE_ID}/service.data.yaml` file of each service. It has the following data:
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| `trace_id` | string | Trace ID of the Spec |
+| `name` | string | Name of the Spec |
+| `updated_at` | string | Date and time of when this file was last updated. (Format: `2006-01-02T15:04:05.000Z`) |
+
+Example:
+
+```yaml
+trace_id: 0iNULRtUjwi8DJoz
+name: filmot
+updated_at: "2025-08-26T11:04:22.312Z"
 ```
 
 ---
@@ -1123,7 +1282,7 @@ client/
                            ▼                │  │
                     ┌─────────────┐         │  │
                     │             │         │  │
-                    │  READY SPEC │─────────┘  |
+                    │  READY YAML │─────────┘  |
                     │             │            |
                     └─────────────┘            |
                            │                   |
@@ -1148,7 +1307,7 @@ client/
 flowchart TD
     A[Waiting] --> B[In progress]
     B --> E[Error]
-    B -->|Generate spec.yaml in Go| C[Ready spec]
+    B -->|Generate spec.yaml and service.metadata.yaml in Go| C[Ready YAML]
     C --> E
     C -->|Generate client_go with Java| D[Ready cli]
     D --> E
@@ -1163,7 +1322,7 @@ flowchart TD
 4. Worker consumes Trace ID of the scheduler process from RabbitMQ queue.
 5. Worker gets scheduler process and spec data from MongoDB and checks if that same request exists on Redis.
 6. If same request exists on Redis, jump to step 8.
-7. Worker executes the `client/<trace_id>/bin/client` binary script of the `main.go` file for that client, passing scheduler process and spec data as parameters, and set the response in cache on Redis.
+7. Merges headers from spec and scheduler process, keeping the ones from scheduler process if any repeats, executes the `client/<trace_id>/bin/client` binary script of the `main.go` file for that client passing scheduler process and spec data as parameters. After finishing, the worker sets the response in cache on Redis.
 8. Worker publishes response in base64 to another RabbitMQ queue.
 9. Worker consumes response in base64 and updates scheduler process in MongoDB, making it available to get from the API.
 
@@ -1186,7 +1345,7 @@ flowchart TD
 |
 6. If same request exists on Redis, jump to step 8.
 |
-7. Worker executes the `client/<trace_id>/bin/client` binary script of the `main.go` file for that client, passing scheduler process and spec data as parameters, and set the response in cache on Redis.
+7. Merges headers from spec and scheduler process, keeping the ones from scheduler process if any repeats, executes the `client/<trace_id>/bin/client` binary script of the `main.go` file for that client passing scheduler process and spec data as parameters. After finishing, the worker sets the response in cache on Redis.
 |
 8. Worker publishes response in base64 to another RabbitMQ queue.
 |
@@ -1206,13 +1365,47 @@ flowchart TD
     F -->|Spec not available| H[Wait or retry until spec is generated]
 
     G -->|Yes| I[Skip to step 8]
-    G -->|No| J[Execute binary of the main.go with scheduler + spec data; cache response in Redis]
+    G -->|No| J[Merges headers from spec and scheduler process and executes binary of the main.go with scheduler + spec data; cache response in Redis]
 
     I --> K[Publish response in base64 to another RabbitMQ queue]
     J --> K
 
     K --> L[Worker consumes base64 response and updates scheduler process in MongoDB]
     L -->|Scheduler process status: SUCCESS| M[Process complete and available via API]
+```
+
+### How the Headers from Spec and Scheduler Process are Merged
+
+The headers configured in the Spec endpoints will be used for all Scheduler Process of that service. The headers configured in the Scheduler Process endpoints will be used for that Scheduler Process only and will replace the ones defined with the same name in the Spec.
+
+Here is an example of how it will be merged:
+
+Spec headers
+
+```json
+{
+  "header1": "val1",
+  "header2": "val2"
+}
+```
+
+Scheduler Process headers
+
+```json
+{
+  "header2": "val50",
+  "header3": "val3"
+}
+```
+
+Merged headers &mdash; **This will be sent in the request**
+
+```json
+{
+  "header1": "val1",
+  "header2": "val50",
+  "header3": "val3"
+}
 ```
 
 ### Worker Implementation
@@ -1232,7 +1425,7 @@ Overview of the worker service:
 | -- | -- | -- |
 | trace_id | string | Trace ID of the object of the action. |
 | timestamp | string | Date and time of when the message was sent. (Format: `2006-01-02T15:04:05.000Z`) |
-| type | string | Used to describe what function worker will execute. (Values: `SPEC`, `SPEC_CLIENT_GENERATED`, `SCHEDULER_PROCESS` and `SCHEDULER_PROCESS_RESPONSE`) |
+| type | string | Used to describe what function worker will execute. (Values: `SPEC`, `SPEC_UPDATE`, `SPEC_CLIENT_GENERATED`, `SCHEDULER_PROCESS` and `SCHEDULER_PROCESS_RESPONSE`) |
 | data | any | Used to send any data relevant to the message. This field is not required and should be used with caution to avoid sending large amounts of data to queue. |
 
 Example of JSON queue message:
@@ -1249,7 +1442,8 @@ Example of JSON queue message:
 
 | Message Type | Description |
 |--------------|-------------|
-| `SPEC` | Handles Specs created or updated in the API. |
+| `SPEC` | Handles Specs created in the API. |
+| `SPEC_UPDATE` | Handles Specs updated in the API. |
 | `SPEC_CLIENT_GENERATED` | Handles Specs code generation with AI or manually and other setup configurations. |
 | `SCHEDULER_PROCESS` | Handles Scheduler Process created in the API. |
 | `SCHEDULER_PROCESS_RESPONSE` | Handles responses from Scheduler Process client requests. |
@@ -1264,6 +1458,10 @@ Example of JSON queue message:
 - Generates the raw client code `client/<trace_id>/go_client` files for the spec generated
 - Publishes to RabbitMQ queue and send spec to be generated and reviewed by AI or manually
 - Saves the script response in MongoDB and updates status accordingly
+
+**SPEC_UPDATE**: Handles spec updated in the API.
+- Validates trace ID and finds spec data in MongoDB
+- Generates `client/<trace_id>/service.metadata.yaml` file for the service
 
 **SPEC_CLIENT_GENERATED**: Handles spec code generation in the worker.
 - Validates Trace ID and finds spec data in MongoDB

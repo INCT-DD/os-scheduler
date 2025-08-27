@@ -371,6 +371,15 @@ var spec = {
                             "example": "true"
                         },
                         "description": "Whether to return field 'spec' in the response. (Default: false)"
+                    },
+                    {
+                        "name": "client",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "example": "true"
+                        },
+                        "description": "Whether to return field 'client' in the response. (Default: false)"
                     }
                 ],
                 "responses": {
@@ -519,6 +528,26 @@ var spec = {
                 "summary": "List specs (get all)",
                 "description": "List specs (get all)",
                 "operationId": "listSpecsGetAll",
+                "parameters": [
+                    {
+                        "name": "spec",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "example": "true"
+                        },
+                        "description": "Whether to return field 'spec' in the response. (Default: false)"
+                    },
+                    {
+                        "name": "client",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "example": "true"
+                        },
+                        "description": "Whether to return field 'client' in the response. (Default: false)"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": ""

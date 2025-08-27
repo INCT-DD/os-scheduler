@@ -67,6 +67,7 @@ type SchedulerProcessReq struct {
 	Service     *string                 `json:"service"`
 	Method      *string                 `json:"method"`
 	Endpoint    *string                 `json:"endpoint"`
+	Headers     *map[string]string      `json:"headers" bson:"headers"`
 	QueryParams *map[string]interface{} `json:"query_params"`
 	UrlParams   *map[string]interface{} `json:"url_params"`
 	ReqBody     *interface{}            `json:"req_body"`
@@ -100,17 +101,19 @@ type SchedulerProcess struct {
 }
 
 type SchedulerProcessDB struct {
-	UUID        string                 `json:"uuid" bson:"_id"`
-	TraceID     string                 `json:"trace_id" bson:"trace_id"`
-	Timestamp   time.Time              `json:"timestamp" bson:"timestamp"`
-	Status      SchedulerProcessStatus `json:"status" bson:"status"`
-	Service     string                 `json:"service" bson:"service"`
-	Method      string                 `json:"method" bson:"method"`
-	Endpoint    string                 `json:"endpoint" bson:"endpoint"`
-	QueryParams map[string]interface{} `json:"query_params" bson:"query_params"`
-	UrlParams   map[string]interface{} `json:"url_params" bson:"url_params"`
-	ReqBody     interface{}            `json:"req_body" bson:"req_body"`
-	Response    string                 `json:"response" bson:"response"`
+	UUID          string                 `json:"uuid" bson:"_id"`
+	TraceID       string                 `json:"trace_id" bson:"trace_id"`
+	Timestamp     time.Time              `json:"timestamp" bson:"timestamp"`
+	Status        SchedulerProcessStatus `json:"status" bson:"status"`
+	Service       string                 `json:"service" bson:"service"`
+	Method        string                 `json:"method" bson:"method"`
+	Endpoint      string                 `json:"endpoint" bson:"endpoint"`
+	Headers       map[string]string      `json:"headers" bson:"headers"`
+	HeadersMerged *map[string]string     `json:"headers_merged,omitempty" bson:"headers_merged,omitempty"`
+	QueryParams   map[string]interface{} `json:"query_params" bson:"query_params"`
+	UrlParams     map[string]interface{} `json:"url_params" bson:"url_params"`
+	ReqBody       interface{}            `json:"req_body" bson:"req_body"`
+	Response      string                 `json:"response" bson:"response"`
 }
 
 // Public fields of struct SchedulerProcessDB (removes UUID, response)
@@ -121,6 +124,7 @@ type SchedulerProcessGetOneOut struct {
 	Service     string                 `json:"service" bson:"service"`
 	Method      string                 `json:"method" bson:"method"`
 	Endpoint    string                 `json:"endpoint" bson:"endpoint"`
+	Headers     map[string]string      `json:"headers" bson:"headers"`
 	QueryParams map[string]interface{} `json:"query_params" bson:"query_params"`
 	UrlParams   map[string]interface{} `json:"url_params" bson:"url_params"`
 	ReqBody     interface{}            `json:"req_body" bson:"req_body"`

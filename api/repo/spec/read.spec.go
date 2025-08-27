@@ -23,7 +23,7 @@ func ReadSpec(ctx context.Context, mongoMain *mongo.Database, rd *redis.RedisCon
 		return nil, err
 	}
 
-	redisKey := fmts.Concat("spec_get_one_", in.TraceID, "_", in.ShouldReturnSpec)
+	redisKey := fmts.Concat("spec_get_one_", in.TraceID, "_", in.ShouldReturnSpec, "_", in.ShouldReturnClient)
 	if resJson, err := rd.Get(redisKey); err == nil {
 
 		if len(resJson) > 0 {
@@ -51,16 +51,22 @@ func ReadSpec(ctx context.Context, mongoMain *mongo.Database, rd *redis.RedisCon
 			return nil, errors.New(fmts.ConcatStr("unable to decode spec with trace ID: ", in.TraceID))
 		}
 
-		out = &sp
-		if !in.ShouldReturnSpec {
-			out = &mspec.GetOneSpecOut{
-				TraceID:   sp.TraceID,
-				CreatedAt: sp.CreatedAt,
-				UpdatedAt: sp.UpdatedAt,
-				Name:      sp.Name,
-				Headers:   sp.Headers,
-				Status:    sp.Status,
-			}
+		out = &mspec.GetOneSpecOut{
+			TraceID:   sp.TraceID,
+			CreatedAt: sp.CreatedAt,
+			UpdatedAt: sp.UpdatedAt,
+			Name:      sp.Name,
+			Headers:   sp.Headers,
+			Status:    sp.Status,
+			Client:    nil,
+		}
+
+		if in.ShouldReturnSpec {
+			out.Spec = sp.Spec
+		}
+
+		if in.ShouldReturnClient {
+			out.Client = sp.Client
 		}
 
 		bRes, err := json.Marshal(&out)

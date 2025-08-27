@@ -104,7 +104,7 @@ func HandleSchedulerProcess(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn
 	logData["spec_trace_id"] = spec.TraceID
 
 	if spec.Status.Status == mspec.SPEC_STATUS_SUCCESS {
-		err = execCommand(ctx, zl, rmqP, rd, sp, spec)
+		err = execCommand(ctx, zl, mDB, rmqP, rd, sp, spec)
 		if err != nil {
 			err1 := setStatusError(ctx, mDB, traceID, mscheduler.SCHEDULER_PROCESS_STATUS_ERROR, err.Error())
 			if err1 != nil {
@@ -217,7 +217,27 @@ func setStatusError(ctx context.Context, mongoMain *mongo.Database, traceID, sta
 	return nil
 }
 
-func execCommand(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, rd *redis.RedisConn, schedulerProcess *mscheduler.SchedulerProcessDB, spec *mspec.SpecDB) (err error) {
+func saveHeadersMerge(ctx context.Context, mongoMain *mongo.Database, traceID string, headers map[string]string) error {
+	c := mongoMain.Collection(mscheduler.SCHEDULER_PROCESS_MONGO_DB_COLLECTION)
+
+	_, err := c.UpdateOne(
+		ctx,
+		bson.D{
+			{"trace_id", traceID},
+		},
+		bson.D{{"$set", bson.D{
+			{"headers_merge", headers},
+			{"updated_at", time.Now()},
+		}}},
+		options.Update(),
+	)
+	if err != nil {
+		return errors.New(fmts.ConcatStr("unable to update headers merged of scheduler process by trace ID: ", traceID, " - ", err.Error()))
+	}
+	return nil
+}
+
+func execCommand(ctx context.Context, zl z.Log, mongoMain *mongo.Database, rmqP *rabbitMQ.MQConn, rd *redis.RedisConn, schedulerProcess *mscheduler.SchedulerProcessDB, spec *mspec.SpecDB) (err error) {
 	if len(spec.Client.Endpoints) == 0 {
 		err = errors.New("spec client was not correctly configured, there are no endpoints")
 		return
@@ -228,9 +248,16 @@ func execCommand(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, rd *redis
 		return
 	}
 
+	headersMerge := mergeHeaders(spec.Headers, schedulerProcess.Headers)
+
+	err = saveHeadersMerge(ctx, mongoMain, schedulerProcess.TraceID, headersMerge)
+	if err != nil {
+		return err
+	}
+
 	data := map[string]interface{}{
 		"spec": map[string]interface{}{
-			"headers":   spec.Headers,
+			"headers":   headersMerge,
 			"url":       spec.Client.URL,
 			"endpoints": spec.Client.Endpoints,
 		},
@@ -253,6 +280,7 @@ func execCommand(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, rd *redis
 	logData["trace_id"] = glog.GetCtx(ctx, config.API_HEADER_TRACE_ID_KEY)
 	logData["spec_trace_id"] = spec.TraceID
 	logData["scheduler_process_trace_id"] = schedulerProcess.TraceID
+	logData["request_data"] = data
 
 	// cmd := exec.Command(
 	// 	config.PYTHON_VERSION,
@@ -400,4 +428,19 @@ func getResponseFromRedis(ctx context.Context, rd *redis.RedisConn, sp *mschedul
 		}
 	}
 	return "", nil
+}
+
+func mergeHeaders(specHeaders, schedulerProcessHeaders map[string]string) map[string]string {
+	headers := make(map[string]string)
+
+	// Headers from Spec should be added first
+	for key, value := range specHeaders {
+		headers[key] = value
+	}
+
+	// Headers from Scheduler process will replace the ones added from Spec
+	for key, value := range schedulerProcessHeaders {
+		headers[key] = value
+	}
+	return headers
 }

@@ -176,9 +176,16 @@ type SpecDBDel struct {
 	Data      SpecDB    `json:"data" bson:"data"`
 }
 
+type ServiceDataYaml struct {
+	TraceID   string `yaml:"trace_id"`
+	Name      string `yaml:"name"`
+	UpdatedAt string `yaml:"updated_at"`
+}
+
 type GetOneSpecIn struct {
-	TraceID          string
-	ShouldReturnSpec bool
+	TraceID            string
+	ShouldReturnSpec   bool
+	ShouldReturnClient bool
 }
 
 // Public fields of struct SpecDB (removes UUID)
@@ -188,13 +195,16 @@ type GetOneSpecOut struct {
 	UpdatedAt time.Time         `json:"updated_at" bson:"updated_at"`
 	Name      string            `json:"name" bson:"name"`
 	Status    SpecStatus        `json:"status" bson:"status"`
+	Client    *ClientSpec       `json:"client,omitempty" bson:"client,omitempty"`
 	Spec      string            `json:"spec,omitempty" bson:"spec,omitempty"`
 	Headers   map[string]string `json:"headers,omitempty" bson:"headers,omitempty"`
 }
 
 type GetAllSpecIn struct {
-	Offset int64
-	Limit  int64
+	Offset             int64
+	Limit              int64
+	ShouldReturnSpec   bool
+	ShouldReturnClient bool
 }
 
 type GetAllSpecOut struct {

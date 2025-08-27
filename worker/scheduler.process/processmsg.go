@@ -68,6 +68,11 @@ func (o *OrderConsumer) ProcessMessage(msg amqp091.Delivery) error {
 		if err != nil {
 			return nil
 		}
+	case m.QUEUE_MSG_TYPE_SPEC_UPDATE:
+		err = rspec.HandleSpecUpdate(ctx, zl, o.RabbitMQP, mDB, jQ.TraceID)
+		if err != nil {
+			return nil
+		}
 	case m.QUEUE_MSG_TYPE_SPEC_CLIENT_GENERATED:
 		err = rspec.HandleSpecClientGenerated(ctx, zl, mDB, jQ.TraceID)
 		if err != nil {

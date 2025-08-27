@@ -7,6 +7,7 @@ import (
 	rspec "github.com/jeffotoni/goscheduler/api/repo/spec"
 	"github.com/jeffotoni/goscheduler/sdk/config"
 	mErrors "github.com/jeffotoni/goscheduler/sdk/errors"
+	"github.com/jeffotoni/goscheduler/sdk/fmts"
 	z "github.com/jeffotoni/goscheduler/sdk/glogs"
 	mw "github.com/jeffotoni/goscheduler/sdk/middleware"
 	"github.com/jeffotoni/quick"
@@ -34,6 +35,30 @@ func (s *HConn) SpecGetAll(c *quick.Ctx) error {
 			Error: errMsg,
 			Code:  mErrors.INTERNAL_SERVER_ERROR,
 		})
+	}
+
+	specParam := c.QueryParam("spec")
+	shouldReturnSpec := false
+	if len(specParam) > 0 {
+		shouldReturnSpec, err = strconv.ParseBool(specParam)
+		if err != nil {
+			errMsg = "query param 'spec' is not valid"
+
+			z.Error(zl, z.LogData{Msg: fmts.ConcatStr(errMsg, " - ", err.Error()), Code: quick.StatusBadRequest})
+			return c.Status(quick.StatusBadRequest).JSON(mErrors.Errors{Error: errMsg})
+		}
+	}
+
+	clientParam := c.QueryParam("client")
+	shouldReturnClient := false
+	if len(clientParam) > 0 {
+		shouldReturnClient, err = strconv.ParseBool(clientParam)
+		if err != nil {
+			errMsg = "query param 'client' is not valid"
+
+			z.Error(zl, z.LogData{Msg: fmts.ConcatStr(errMsg, " - ", err.Error()), Code: quick.StatusBadRequest})
+			return c.Status(quick.StatusBadRequest).JSON(mErrors.Errors{Error: errMsg})
+		}
 	}
 
 	offset := 0
@@ -70,8 +95,10 @@ func (s *HConn) SpecGetAll(c *quick.Ctx) error {
 	}
 
 	out, err := rspec.ListSpec(ctx, mDB, s.Redis, mspec.GetAllSpecIn{
-		Offset: int64(offset),
-		Limit:  int64(limit),
+		Offset:             int64(offset),
+		Limit:              int64(limit),
+		ShouldReturnSpec:   shouldReturnSpec,
+		ShouldReturnClient: shouldReturnClient,
 	})
 	if err != nil {
 		z.Error(zl, z.LogData{Msg: err.Error(), Code: quick.StatusBadRequest})

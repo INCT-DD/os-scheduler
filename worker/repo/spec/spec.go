@@ -61,6 +61,18 @@ func HandleSpec(ctx context.Context, zl z.Log, rmqP *rabbitMQ.MQConn, mDB *mongo
 			return err
 		}
 
+		err = CreateServiceDataYaml(specData)
+		if err != nil {
+			err1 := setStatusError(ctx, mDB, specData.TraceID, mspec.SPEC_STATUS_ERROR, err.Error())
+			if err1 != nil {
+				z.Error(zl, z.LogData{Msg: err1.Error(), OtherData: logData})
+				return err1
+			}
+
+			z.Error(zl, z.LogData{Msg: err.Error(), OtherData: logData})
+			return err
+		}
+
 		// Ready YAML
 		err = setStatus(ctx, mDB, specData.TraceID, mspec.SPEC_STATUS_READY_YAML)
 		if err != nil {

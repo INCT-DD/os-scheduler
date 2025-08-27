@@ -45,6 +45,10 @@ func SaveProcess(ctx context.Context, zl z.Log, mongoMain *mongo.Database, in ms
 		sp.Endpoint = *in.Endpoint
 	}
 
+	if in.Headers != nil {
+		sp.Headers = *in.Headers
+	}
+
 	if in.QueryParams != nil {
 		sp.QueryParams = *in.QueryParams
 	}

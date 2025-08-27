@@ -24,7 +24,7 @@ func ListSpec(ctx context.Context, mongoMain *mongo.Database, rd *redis.RedisCon
 		return nil, err
 	}
 
-	redisKey := fmts.Concat("spec_get_all_", in.Offset, "_", in.Limit)
+	redisKey := fmts.Concat("spec_get_all_", in.Offset, "_", in.Limit, "_", in.ShouldReturnSpec, "_", in.ShouldReturnClient)
 	if resJson, err := rd.Get(redisKey); err == nil {
 
 		if len(resJson) > 0 {
@@ -60,12 +60,35 @@ func ListSpec(ctx context.Context, mongoMain *mongo.Database, rd *redis.RedisCon
 			return nil, err
 		}
 
-		var specs []mspec.GetOneSpecOut
-		if err = res.All(ctx, &specs); err != nil {
+		var specsTmp []mspec.GetOneSpecOut
+		if err = res.All(ctx, &specsTmp); err != nil {
 			if err != mongo.ErrNoDocuments {
 				return nil, errors.New(fmts.ConcatStr("unable to list all specs - ", err.Error()))
 			}
 			return nil, err
+		}
+
+		var specs []mspec.GetOneSpecOut
+		for _, spec := range specsTmp {
+			objSpec := mspec.GetOneSpecOut{
+				TraceID:   spec.TraceID,
+				CreatedAt: spec.CreatedAt,
+				UpdatedAt: spec.UpdatedAt,
+				Name:      spec.Name,
+				Headers:   spec.Headers,
+				Status:    spec.Status,
+				Client:    nil,
+			}
+
+			if in.ShouldReturnSpec {
+				objSpec.Spec = spec.Spec
+			}
+
+			if in.ShouldReturnClient {
+				objSpec.Client = spec.Client
+			}
+
+			specs = append(specs, objSpec)
 		}
 
 		out = &mspec.GetAllSpecOut{
