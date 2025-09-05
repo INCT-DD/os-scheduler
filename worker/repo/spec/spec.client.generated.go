@@ -2,11 +2,14 @@ package spec
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os/exec"
 	"time"
 
 	mspec "github.com/jeffotoni/goscheduler/api/models/spec"
 	"github.com/jeffotoni/goscheduler/sdk/config"
+	"github.com/jeffotoni/goscheduler/sdk/fmts"
 	z "github.com/jeffotoni/goscheduler/sdk/glogs"
 	"github.com/jeffotoni/quick/glog"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -16,6 +19,26 @@ func HandleSpecClientGenerated(ctx context.Context, zl z.Log, mDB *mongo.Databas
 	logData := make(map[string]interface{})
 	logData["trace_id"] = glog.GetCtx(ctx, config.API_HEADER_TRACE_ID_KEY)
 	logData["spec_trace_id"] = traceID
+
+	sourcePath := "models-files-to-generate/spec_main.txt"
+	destinationPath := fmts.ConcatStr("client/", traceID, "/spec_main.txt")
+
+	cmd := exec.Command("cp", sourcePath, destinationPath)
+	err = cmd.Run()
+	if err != nil {
+		err = errors.New(fmts.ConcatStr("failed to copy spec example file to client directory: ", err.Error()))
+		return
+	}
+
+	sourcePath = "models-files-to-generate/scheduler.process.go"
+	destinationPath = fmts.ConcatStr("client/", traceID, "/scheduler.process.go")
+
+	cmd = exec.Command("cp", sourcePath, destinationPath)
+	err = cmd.Run()
+	if err != nil {
+		err = errors.New(fmts.ConcatStr("failed to copy scheduler process example file to client directory: ", err.Error()))
+		return
+	}
 
 	// Remove go.mod and go.sum files from the client code generated
 	// 		- worker/client/<client_name>/go_client/go.mod

@@ -36,6 +36,7 @@ RUN curl -L https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cl
 # Copiar binário Go e scripts Python
 COPY --from=builder /go/bin/worker /worker
 COPY worker/python /app/python
+COPY worker/models-files-to-generate /app/models-files-to-generate
 RUN chmod +x /app/python/*.py
 
 WORKDIR /app
