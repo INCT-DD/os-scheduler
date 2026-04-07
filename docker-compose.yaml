@@ -45,7 +45,7 @@ services:
           - mongodb.local.com
 
   redis:
-    image: redis:7
+    image: redis:8
     container_name: redis
     hostname: redis
     domainname: cache.local.com
