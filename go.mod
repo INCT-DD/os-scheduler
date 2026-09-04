@@ -10,7 +10,7 @@ require (
 	github.com/jeffotoni/quick v0.0.0-20250527191017-a2ef37329b6e
 	github.com/labstack/echo/v4 v4.13.4
 	github.com/oapi-codegen/runtime v1.1.2
-	github.com/rabbitmq/amqp091-go v1.10.0
+	github.com/rabbitmq/amqp091-go v1.13.0
 	github.com/rs/zerolog v1.34.0
 	github.com/stretchr/testify v1.10.0
 	github.com/zeebo/assert v1.3.1
